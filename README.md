@@ -1,82 +1,119 @@
-# Kash — Finanças Pessoais & Casal (Local-First)
+<p align="center">
+  <a href="#bugs-e-prs">
+    <img src="https://img.shields.io/badge/%F0%9F%90%9E%20Bugs%20e%20PRs-leia%20antes%20de%20abrir-ef4444?style=for-the-badge" alt="Bugs e PRs: leia antes de abrir">
+  </a>
+</p>
 
-Sistema financeiro **local-first** multiplataforma (**Linux, Windows, macOS e PWA**), com foco em privacidade total, zero dependência de nuvem, **10 idiomas** e integração com o aplicativo **Kash Android** nativo 100% offline.
+<div align="center">
 
-![Stack](https://img.shields.io/badge/Next.js-14-black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
-![SQLite](https://img.shields.io/badge/SQLite-Prisma-2D3748)
-![License](https://img.shields.io/badge/License-MIT-green)
+<img src="public/logo.svg" alt="Kash" width="96" />
 
-## Principais funcionalidades
+# Kash
 
-- **Dashboard & Central de Comando:** saldo consolidado, alertas inteligentes, lançamento rápido por frase natural (`"geladeira 2850 em 10x nubank"`), **entrada por voz (`pt-BR`)** e perguntas em linguagem natural (`"quanto gastei com mercado?"`).
-- **Contas, Cartões & Faturas:** logos SVG locais dos bancos, controle de ciclo (aberta/fechada), vencimento, **limite total/disponível**, atalho para quitar fatura fechada e lançamentos do ciclo.
-- **Transações:** CRUD completo, transferências, tags, filtros avançados, conciliação e anexos/comprovantes.
-- **Recorrentes & "Pular mês":** regras mensais/anuais, fila de confirmação com ajuste de valor variável e opção de **pular apenas um mês** sem pausar a regra.
-- **Dívidas e Financiamentos (`/debts`):** saldo devedor, comprometimento `% da renda`, parcelas em atraso, baixa de pagamento integrada às contas e data prevista para zerar dívidas.
-- **Orçamentos (`/budgets`):** limite fixo em reais **ou `% da renda do mês`** (referência 50/30/20).
-- **Projeção & Reserva de Emergência (`/projection`):** horizontes de `30d`, `60d`, `90d`, `6m` e `12m`, resumo mês a mês, metas consolidadas e meses de reserva.
-- **Modo Casal (`/couple`):** escopo `Pessoal` / `Casa`, rateio automático (`50/50`, `100% pagador`, `100% outro`) e acerto mensal.
-- **Investimentos (`/investments`):** ações B3, FIIs, ETFs, renda fixa e BTC com cotações sob demanda (B3 ~15 min, CoinGecko/Binance ao vivo), **calendário de proventos com sincronização automática (Brapi)**, régua de renda, **simulador Efeito Bola de Neve**, **impostos (DARF) & resumo IRPF**, aportes recorrentes, rebalanceamento e **edição manual**.
-- **Alertas & Widget Desktop (`/widget`):** alertas unificados de vencimentos (recorrentes, faturas, dívidas e proventos), notificação nativa Linux (`scripts/notificar-kash.sh`) e janela compacta flutuante (`/widget`).
-- **Importação & Regras:** CSV/OFX com prévia, anti-duplicidade e categorização automática que aprende com suas correções.
-- **Privacidade & Backups:**
-  - Senhas com `bcryptjs` e sessão `httpOnly`.
-  - Bloqueio por inatividade e modo privacidade (oculta valores na tela).
-  - Backup local `.db`, CSV, **JSON completo (`schemaVersion: 1`)** e **backup criptografado AES-256-GCM (`.kash.enc`)**.
-- **Aparência & Idiomas:** tema claro/escuro, **6 paletas de destaque** e **10 idiomas** (`pt-BR`, `en`, `es`, `fr`, `de`, `it`, `ja`, `zh`, `ko`, `ru`).
+**Finanças pessoais, casal e investimentos no seu computador — local-first, grátis e open source.**
 
-## Como rodar
+Controle contas, faturas, parcelas, dívidas, recorrentes, carteira B3/BTC, DARF/IRPF e projeção de 12 meses sem nuvem obrigatória. Roda em **Linux, Windows, macOS e celular (PWA/Tailscale)**, em **10 idiomas**.
 
-### Desenvolvimento
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-22c55e?style=flat-square)](./LICENSE)
+[![Node 20+](https://img.shields.io/badge/node-20%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Next.js 14](https://img.shields.io/badge/next.js-14-111111?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![SQLite Local](https://img.shields.io/badge/banco-SQLite%20local-003B57?style=flat-square&logo=sqlite&logoColor=white)](./prisma/schema.prisma)
+[![10 Idiomas](https://img.shields.io/badge/idiomas-10-8b5cf6?style=flat-square)](#o-que-o-kash-reúne)
+[![Open source](https://img.shields.io/badge/open%20source-100%25%20local-D7F120?style=flat-square&labelColor=141816)](#)
+
+<br />
+
+<a href="#instalação-rápida"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-141816?style=for-the-badge" alt="Como instalar" height="42" /></a>
+&nbsp;
+<a href="https://github.com/kleberlabs/kash-android"><img src="https://img.shields.io/badge/App%20Android%20100%25%20Offline-10b981?style=for-the-badge&logo=android&logoColor=white" alt="App Android" height="42" /></a>
+&nbsp;
+<a href="./docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Arquitetura-D7F120?style=for-the-badge&labelColor=141816" alt="Arquitetura" height="42" /></a>
+
+</div>
+
+---
+
+## Instalação rápida
+
+Precisa apenas do [Node.js 20+](https://nodejs.org) (Linux, Windows ou macOS).
+
 ```bash
+git clone https://github.com/kleberlabs/kash.git
+cd kash
 cp .env.example .env
 npm install
 npx prisma db push
 npm run db:seed
-npm run dev
-# http://localhost:3000
+npm run build && npm run start
 ```
 
-> Credencial inicial criada pelo seed: `kleber@local` / `Kash@Local2026!` (altere em **Configurações** após o primeiro login).
+Abra **http://localhost:3000** e entre com `kleber@local` / `Kash@Local2026!` *(troque a senha em **Configurações** logo no primeiro acesso)*.
 
-### Produção (Linux, Windows e macOS)
+> **Atalhos prontos por sistema operacional (em `scripts/`):**
+> - **Linux:** `bash scripts/abrir-kash.sh` · Widget: `bash scripts/abrir-kash-widget.sh` · Rede/Tailscale: `bash scripts/abrir-kash-rede.sh`
+> - **Windows:** clique duplo em `scripts\abrir-kash.bat` · Widget: `scripts\abrir-kash-widget.bat` · Rede: `scripts\abrir-kash-rede.bat`
+> - **macOS:** clique duplo em `scripts/abrir-kash.command` · Widget: `scripts/abrir-kash-widget.command` · Rede: `scripts/abrir-kash-rede.command`
+
+**Já tem o Kash instalado?** Faça uma cópia de `prisma/dev.db` (ou baixe um `.kash.enc` em Configurações) e rode:
 ```bash
-npm run build
-npm run start
+git pull && npm install && npx prisma db push && npm run build && npm run start
 ```
-Atalhos prontos em `scripts/`:
-- **Linux:** `bash scripts/abrir-kash.sh` • Widget: `bash scripts/abrir-kash-widget.sh` • Rede/Tailscale: `bash scripts/abrir-kash-rede.sh`
-- **Windows:** clique duplo em `scripts\abrir-kash.bat` • Widget: `scripts\abrir-kash-widget.bat` • Rede/Tailscale: `scripts\abrir-kash-rede.bat`
-- **macOS:** clique duplo em `scripts/abrir-kash.command` • Widget: `scripts/abrir-kash-widget.command` • Rede/Tailscale: `scripts/abrir-kash-rede.command`
+Seu banco não é apagado — apenas recebe novas colunas e tabelas.
 
-### Docker
-```bash
-cp .env.example .env
-docker compose up --build
-```
+---
 
-## Testes e validação
+## O que o Kash reúne
+
+- **Visão geral & Central de comando:** patrimônio total (contas + investimentos), resultado do mês, alertas unificados, lançamento rápido por frase (`"geladeira 2850 em 10x nubank"`), **entrada por voz** e perguntas em linguagem natural.
+- **Contas, Cartões & Faturas:** logos SVG locais dos bancos brasileiros, ciclo aberta/fechada, vencimento, **limite total e disponível**, quitação da fatura em 1 clique e detalhamento dos lançamentos do ciclo.
+- **Transações & Regras que aprendem:** entradas, saídas, transferências, tags, filtros combinados, conciliação (`✓`), comprovantes anexados, importação **CSV/OFX** com anti-duplicidade e aprendizado automático de categoria.
+- **Dívidas & Financiamentos (`/debts`):** controle separado de empréstimos, financiamentos e acordos com saldo devedor, `%` da renda comprometida, alertas de atraso e **data prevista livre de dívidas**.
+- **Recorrentes com "Pular mês" (`/recurring`):** fila de contas a confirmar (com ajuste de valor para contas variáveis como luz/água) e opção de **pular apenas um mês** sem pausar a regra.
+- **Projeção & Reserva de emergência (`/projection`):** horizontes de `30d`, `60d`, `90d`, `6 meses` e `12 meses`, resumo mês a mês, metas consolidadas e meses de reserva cobertos.
+- **Orçamentos (`/budgets`):** limite fixo em reais **ou `% da renda do mês`** (referência 50/30/20).
+- **Modo Casal (`/couple`):** escopo `Pessoal` vs. `Casa`, rateio (`50/50`, `100% pagador`, `100% outro`) e acerto automático do mês.
+- **Investimentos (`/investments`):** B3, FIIs, ETFs, renda fixa e BTC com fita de cotações, **calendário de proventos com sincronização (Brapi)**, régua de renda, **Simulador Efeito Bola de Neve**, **Impostos (DARF) & Resumo IRPF** e edição manual.
+- **Widget Desktop (`/widget`) & Alertas Linux:** janela compacta flutuante com resumo do patrimônio/faturas/DARF e notificação nativa desktop via `scripts/notificar-kash.sh` (`notify-send`).
+- **Privacidade, Backups & Aparência:** `bcryptjs` + cookie `httpOnly`, bloqueio por inatividade, modo privacidade (borra valores), **backup criptografado AES-256-GCM (`.kash.enc`)**, exportação JSON (`schemaVersion: 1`), tema claro/escuro, **6 paletas** e **10 idiomas**.
+
+---
+
+## Novidades por versão
+
+- **v0.3.0:** fita de cotações, calendário e sincronização de proventos, régua de renda, Simulador Efeito Bola de Neve, apuração de DARF/IRPF, alertas unificados, modo `/widget`, suporte nativo Linux/Windows/macOS, 10 idiomas e logo foguete.
+- **v0.2.0:** módulo de Dívidas (`/debts`), "Pular mês" em recorrentes, backup criptografado AES-256-GCM (`.kash.enc`), exportação JSON portátil, entrada por voz, orçamento por `%` da renda, 6 paletas, modo casal (`/couple`), limite de cartões e projeção até 12 meses.
+- **v0.1.0:** base local-first (Next.js + Prisma + SQLite), dashboard, transações, contas, cartões, importação CSV/OFX, investimentos e backups locais.
+
+Veja o histórico completo em [CHANGELOG.md](./CHANGELOG.md).
+
+---
+
+## Testes e verificação
 
 ```bash
 npx tsc --noEmit
-npm test        # 17 grupos de testes unitários em tests/run.mjs
-npm run build   # build de produção completo
+npm test          # 23 grupos de testes unitários (tests/run.mjs)
+npm run build
 ```
 
-## Documentação
+---
 
-- [Arquitetura do sistema](docs/ARCHITECTURE.md)
-- [Roadmap Android nativo (linha Cryo)](docs/ANDROID_ROADMAP.md)
-- [Plano de evolução](docs/PLANO.md)
-- [Guia de contribuição](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
+## Ecossistema Kash
 
-## Segurança
+| Projeto | Plataforma | Foco |
+| :--- | :--- | :--- |
+| **[Kash](https://github.com/kleberlabs/kash)** *(este repo)* | Linux, Windows, macOS & PWA | Central completa local-first + investimentos + DARF + casal |
+| **[Kash Android](https://github.com/kleberlabs/kash-android)** | Android nativo (Kotlin + Compose) | 100% offline (zero permissão `INTERNET`), biometria, `FLAG_SECURE`, widget Glance |
 
-- Nunca commite `.env`, `prisma/dev.db`, arquivos `*.db`, `*.kash.enc` ou `data/` (já protegidos pelo `.gitignore`).
-- Para guardar cópias fora do computador (Drive, Nextcloud, pendrive), utilize o backup criptografado **`.kash.enc` (AES-256-GCM)**.
+---
+
+## Bugs e PRs
+
+Encontrou um problema ou quer sugerir uma melhoria?
+- Abra uma [Issue](https://github.com/kleberlabs/kash/issues/new/choose) usando os templates prontos.
+- Antes de abrir um PR, leia [CONTRIBUTING.md](./CONTRIBUTING.md) e rode `npx tsc --noEmit && npm test && npm run build`.
+- **Nunca** inclua `.env`, `prisma/dev.db`, arquivos `*.kash.enc` ou dados pessoais nos commits.
 
 ## Licença
 
-MIT — veja [LICENSE](LICENSE).
+[MIT](./LICENSE) — Copyright (c) 2026 Kleber (`kleberlabs`).
