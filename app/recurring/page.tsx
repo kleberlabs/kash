@@ -76,9 +76,9 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="card p-4"><div className="text-xs text-stone-500">Receitas fixas / mês</div><div className="text-xl font-bold text-emerald-700">{brl(incomeMonthly)}</div></div>
-        <div className="card p-4"><div className="text-xs text-stone-500">Despesas fixas / mês</div><div className="text-xl font-bold text-rose-700">{brl(totalMonthly)}</div></div>
-        <div className="card p-4"><div className="text-xs text-stone-500">Saldo fixo previsto</div><div className={`text-xl font-bold ${incomeMonthly-totalMonthly>=0?"text-emerald-700":"text-rose-700"}`}>{brl(incomeMonthly-totalMonthly)}</div></div>
+        <div className="card p-4"><div className="text-xs text-stone-500">Receitas fixas / mês</div><div className="text-xl font-bold text-emerald-700 money">{brl(incomeMonthly)}</div></div>
+        <div className="card p-4"><div className="text-xs text-stone-500">Despesas fixas / mês</div><div className="text-xl font-bold text-rose-700 money">{brl(totalMonthly)}</div></div>
+        <div className="card p-4"><div className="text-xs text-stone-500">Saldo fixo previsto</div><div className={`text-xl font-bold money ${incomeMonthly-totalMonthly>=0?"text-emerald-700":"text-rose-700"}`}>{brl(incomeMonthly-totalMonthly)}</div></div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -105,7 +105,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
                 <td>{r.description} {!r.active && <span className="text-xs text-stone-400">(pausada)</span>}</td>
                 <td>{r.account.name}</td>
                 <td>{r.category?.name||"—"}</td>
-                <td className={`text-right font-medium ${r.type==="INCOME"?"text-emerald-700":"text-rose-700"}`}>{r.type==="INCOME"?"+":"-"}{brl(r.amount)}</td>
+                <td className={`text-right font-medium money ${r.type==="INCOME"?"text-emerald-700":"text-rose-700"}`}>{r.type==="INCOME"?"+":"-"}{brl(r.amount)}</td>
                 <td className="text-right whitespace-nowrap">
                   <form action={toggleRecurring} className="inline mr-2"><input type="hidden" name="id" value={r.id}/><input type="hidden" name="active" value={String(r.active)}/><button className="text-xs text-stone-500 hover:underline">{r.active?"Pausar":"Ativar"}</button></form>
                   <form action={deleteRecurring} className="inline"><input type="hidden" name="id" value={r.id}/><button className="text-xs text-stone-400 hover:text-rose-600">Excluir</button></form>

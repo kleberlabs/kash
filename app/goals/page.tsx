@@ -64,13 +64,13 @@ export default async function GoalsPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="font-semibold">{g.name}</div>
-                    <div className="text-sm text-stone-500 mt-1">{brl(g.currentAmount)} de {brl(g.targetAmount)} {g.deadline ? `• prazo ${new Date(g.deadline).toLocaleDateString("pt-BR")}` : ""}</div>
+                    <div className="text-sm text-stone-500 mt-1"><span className="money">{brl(g.currentAmount)}</span> de <span className="money">{brl(g.targetAmount)}</span> {g.deadline ? `• prazo ${new Date(g.deadline).toLocaleDateString("pt-BR")}` : ""}</div>
                   </div>
                   <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="text-xs text-stone-400 hover:text-rose-600">Excluir</button></form>
                 </div>
                 <div className="mt-3 h-3 bg-stone-100 rounded-full overflow-hidden"><div className="h-full bg-brand-500 rounded-full" style={{width:`${pct}%`}} /></div>
                 <div className="flex items-center justify-between mt-2 text-sm">
-                  <span className="text-stone-500">{pct.toFixed(0)}% • faltam {brl(remaining)}</span>
+                  <span className="text-stone-500">{pct.toFixed(0)}% • faltam <span className="money">{brl(remaining)}</span></span>
                   <form action={addToGoal} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={g.id} />
                     <input name="add" type="number" step="0.01" placeholder="+ valor" className="input w-28 py-1" />

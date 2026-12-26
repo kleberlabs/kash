@@ -13,3 +13,7 @@ body { @apply bg-stone-50 text-ink; }
 .table { @apply w-full text-sm; }
 .table th { @apply text-left text-stone-500 font-medium py-2 border-b; }
 .table td { @apply py-2 border-b border-stone-100 align-middle; }
+
+/* privacy mode */
+html[data-privacy="1"] .money { filter: blur(7px); user-select: none; }
+html[data-privacy="1"] .money:hover { filter: blur(0); }

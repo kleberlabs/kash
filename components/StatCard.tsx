@@ -3,7 +3,7 @@ export function StatCard({ label, value, tone = "default", hint }: { label: stri
   return (
     <div className="card p-5">
       <div className="text-sm text-stone-500">{label}</div>
-      <div className={`text-2xl font-bold mt-1 ${toneClass}`}>{value}</div>
+      <div className={`text-2xl font-bold mt-1 money ${toneClass}`}>{value}</div>
       {hint && <div className="text-xs text-stone-400 mt-2">{hint}</div>}
     </div>
   );

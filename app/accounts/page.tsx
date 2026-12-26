@@ -48,7 +48,7 @@ export default async function AccountsPage() {
         </div>
         <div className="card p-5 xl:col-span-2">
           <table className="table"><thead><tr><th>Conta</th><th>Tipo</th><th className="text-right">Saldo inicial</th><th className="text-right">Saldo atual</th></tr></thead>
-            <tbody>{balances.map(a=>(<tr key={a.id}><td className="font-medium"><span className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor:a.color}} />{a.name}</td><td>{a.type}</td><td className="text-right">{brl(a.initialBalance)}</td><td className={`text-right font-semibold ${a.balance>=0?"text-emerald-700":"text-rose-700"}`}>{brl(a.balance)}</td></tr>))}</tbody>
+            <tbody>{balances.map(a=>(<tr key={a.id}><td className="font-medium"><span className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{backgroundColor:a.color}} />{a.name}</td><td>{a.type}</td><td className="text-right money">{brl(a.initialBalance)}</td><td className={`text-right font-semibold money ${a.balance>=0?"text-emerald-700":"text-rose-700"}`}>{brl(a.balance)}</td></tr>))}</tbody>
           </table>
         </div>
       </div>

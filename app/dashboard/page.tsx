@@ -56,7 +56,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-stone-500 border-t pt-3">
             {data.evolution.slice(-3).map(e => (
-              <div key={e.month} className="flex justify-between"><span className="capitalize">{e.label}</span><span className={e.net>=0?"text-emerald-700":"text-rose-700"}>{brl(e.net)}</span></div>
+              <div key={e.month} className="flex justify-between"><span className="capitalize">{e.label}</span><span className={`${e.net>=0?"text-emerald-700":"text-rose-700"} money`}>{brl(e.net)}</span></div>
             ))}
           </div>
         </div>
@@ -70,7 +70,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
                   <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold ${r.isPast?"bg-stone-100 text-stone-400":"bg-brand-50 text-brand-700"}`}>{r.dayOfMonth}</span>
                   <span className={r.isPast?"text-stone-400":""}>{r.description}</span>
                 </div>
-                <span className="text-stone-500">{brl(r.amount)}</span>
+                <span className="text-stone-500 money">{brl(r.amount)}</span>
               </div>
             ))}
             {data.upcoming.length===0 && <div className="text-sm text-stone-400">Nenhuma recorrência.</div>}
@@ -84,7 +84,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
           <div className="space-y-3">
             {data.budgetRows.slice(0,6).map(b => (
               <div key={b.id}>
-                <div className="flex justify-between text-sm mb-1"><span>{b.name}</span><span className={b.pct>100?"text-rose-700":"text-stone-500"}>{brl(b.spent)} / {brl(b.limit)}</span></div>
+                <div className="flex justify-between text-sm mb-1"><span>{b.name}</span><span className={b.pct>100?"text-rose-700":"text-stone-500"}><span className="money">{brl(b.spent)}</span> / <span className="money">{brl(b.limit)}</span></span></div>
                 <div className="h-2 bg-stone-100 rounded-full overflow-hidden"><div className={`h-full rounded-full ${b.pct>100?"bg-rose-500":b.pct>80?"bg-amber-500":"bg-emerald-500"}`} style={{width:`${Math.min(b.pct,100)}%`}} /></div>
               </div>
             ))}
@@ -99,7 +99,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
               const pct = data.expense ? Math.round((c.value / data.expense) * 100) : 0;
               return (
                 <div key={c.name}>
-                  <div className="flex justify-between text-sm mb-1"><span>{c.name}</span><span className="text-stone-500">{brl(c.value)}</span></div>
+                  <div className="flex justify-between text-sm mb-1"><span>{c.name}</span><span className="text-stone-500 money">{brl(c.value)}</span></div>
                   <div className="h-2 bg-stone-100 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{width:`${pct}%`, backgroundColor:c.color}} /></div>
                 </div>
               );
@@ -117,7 +117,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
                   <div className="text-sm truncate">{t.description}</div>
                   <div className="text-xs text-stone-400">{new Date(t.date).toLocaleDateString("pt-BR")} • {t.category?.name || "Sem categoria"}</div>
                 </div>
-                <div className="text-sm font-medium text-rose-700 whitespace-nowrap">{brl(t.amount)}</div>
+                <div className="text-sm font-medium text-rose-700 whitespace-nowrap money">{brl(t.amount)}</div>
               </div>
             ))}
             {data.topExpenses.length===0 && <div className="text-sm text-stone-400">Sem despesas.</div>}
@@ -140,7 +140,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
                 <td>{t.category?.name || "—"}</td>
                 <td className="text-stone-500">{t.account.name}</td>
                 <td className={`text-right font-medium ${t.type === "INCOME" ? "text-emerald-700" : t.type === "EXPENSE" ? "text-rose-700" : "text-stone-700"}`}>
-                  {t.type === "EXPENSE" ? "-" : ""}{brl(t.amount)}
+                  <span className="money">{t.type === "EXPENSE" ? "-" : ""}{brl(t.amount)}</span>
                 </td>
               </tr>
             ))}

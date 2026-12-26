@@ -60,8 +60,8 @@ export default async function BudgetsPage({ searchParams }: { searchParams: { mo
             <tbody>
               {rows.map(r => (
                 <tr key={r.id}>
-                  <td>{r.name}</td><td className="text-right">{brl(r.limit)}</td><td className="text-right">{brl(r.spent)}</td>
-                  <td className={`text-right font-medium ${r.remaining>=0?"text-emerald-700":"text-rose-700"}`}>{brl(r.remaining)}</td>
+                  <td>{r.name}</td><td className="text-right money">{brl(r.limit)}</td><td className="text-right money">{brl(r.spent)}</td>
+                  <td className={`text-right font-medium money ${r.remaining>=0?"text-emerald-700":"text-rose-700"}`}>{brl(r.remaining)}</td>
                   <td className="w-40"><div className="h-2 bg-stone-100 rounded-full overflow-hidden"><div className={`h-full rounded-full ${r.pct>100?"bg-rose-500":r.pct>80?"bg-amber-500":"bg-emerald-500"}`} style={{width:`${Math.min(r.pct,100)}%`}} /></div><div className="text-xs text-stone-400 mt-1">{r.pct.toFixed(0)}%</div></td>
                 </tr>
               ))}

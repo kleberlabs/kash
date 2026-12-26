@@ -91,9 +91,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="card p-4"><div className="text-xs text-stone-500">Receitas (filtro)</div><div className="text-xl font-bold text-emerald-700">{brl(totalIncome)}</div></div>
-        <div className="card p-4"><div className="text-xs text-stone-500">Despesas (filtro)</div><div className="text-xl font-bold text-rose-700">{brl(totalExpense)}</div></div>
-        <div className="card p-4"><div className="text-xs text-stone-500">Resultado (filtro)</div><div className={`text-xl font-bold ${totalIncome-totalExpense>=0?"text-emerald-700":"text-rose-700"}`}>{brl(totalIncome-totalExpense)}</div></div>
+        <div className="card p-4"><div className="text-xs text-stone-500">Receitas (filtro)</div><div className="text-xl font-bold text-emerald-700 money">{brl(totalIncome)}</div></div>
+        <div className="card p-4"><div className="text-xs text-stone-500">Despesas (filtro)</div><div className="text-xl font-bold text-rose-700 money">{brl(totalExpense)}</div></div>
+        <div className="card p-4"><div className="text-xs text-stone-500">Resultado (filtro)</div><div className={`text-xl font-bold money ${totalIncome-totalExpense>=0?"text-emerald-700":"text-rose-700"}`}>{brl(totalIncome-totalExpense)}</div></div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -149,7 +149,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                   </td>
                   <td className="text-stone-500">{t.account.name}</td>
                   <td>{t.category?.name || (t.type==="TRANSFER"?"Transferência":"—")}</td>
-                  <td className={`text-right font-medium whitespace-nowrap ${t.type === "INCOME" ? "text-emerald-700" : t.type === "EXPENSE" ? "text-rose-700" : "text-stone-700"}`}>{t.type === "EXPENSE" ? "-" : ""}{brl(t.amount)}</td>
+                  <td className={`text-right font-medium whitespace-nowrap ${t.type === "INCOME" ? "text-emerald-700" : t.type === "EXPENSE" ? "text-rose-700" : "text-stone-700"}`}><span className="money">{t.type === "EXPENSE" ? "-" : ""}{brl(t.amount)}</span></td>
                   <td className="text-right whitespace-nowrap">
                     <a href={`/transactions?month=${month}&edit=${t.id}`} className="text-xs text-brand-700 hover:underline mr-2">Editar</a>
                     <form action={deleteTransaction} className="inline"><input type="hidden" name="id" value={t.id} /><button className="text-xs text-stone-400 hover:text-rose-600">Excluir</button></form>
