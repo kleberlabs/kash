@@ -9,6 +9,7 @@ const items = [
   { href: "/budgets", label: "Orçamento", icon: PiggyBank },
   { href: "/recurring", label: "Recorrentes", icon: Repeat },
   { href: "/couple", label: "Acerto do casal", icon: Users },
+  { href: "/import", label: "Importar/Exportar", icon: ArrowLeftRight },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];
 

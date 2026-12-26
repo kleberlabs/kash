@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { revalidatePath } from "next/cache";
 import { hashPassword } from "@/lib/auth";
+import { makeBackup, getDbPath } from "@/lib/backup";
+import fs from "fs";
 
 async function updatePassword(formData: FormData) {
   "use server";
@@ -13,12 +15,27 @@ async function updatePassword(formData: FormData) {
   revalidatePath("/settings");
 }
 
+async function backupNow() {
+  "use server";
+  const user = await requireUser();
+  if (!user) return;
+  try { makeBackup(); } catch {}
+  revalidatePath("/settings");
+}
+
 export default async function SettingsPage() {
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id);
   const members = hh ? await prisma.householdMember.findMany({ where: { householdId: hh.id }, include: { user: true } }) : [];
+  const dbPath = getDbPath();
+  const dbExists = fs.existsSync(dbPath);
+  const dbSize = dbExists ? (fs.statSync(dbPath).size / 1024).toFixed(1) + " KB" : "—";
+  const backupDir = `${process.env.HOME || "~"}/Backups/kash`;
+  let backups: string[] = [];
+  try { backups = fs.readdirSync(backupDir).filter(f=>f.endsWith('.db')).sort().reverse().slice(0,5); } catch {}
+
   return (
     <AppShell userName={user.name}>
-      <div className="mb-6"><h1 className="text-2xl font-bold">Configurações</h1><p className="text-stone-500 text-sm">Casa, usuários e segurança local.</p></div>
+      <div className="mb-6"><h1 className="text-2xl font-bold">Configurações</h1><p className="text-stone-500 text-sm">Casa, usuários, segurança local e backup.</p></div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="card p-5">
           <h2 className="font-semibold mb-4">Household</h2>
@@ -28,6 +45,7 @@ export default async function SettingsPage() {
             <ul className="space-y-2">{members.map(m => <li key={m.id} className="text-sm flex justify-between"><span>{m.user.name}</span><span className="text-stone-400">{m.user.email} • {m.role}</span></li>)}</ul>
           </div>
         </div>
+
         <div className="card p-5">
           <h2 className="font-semibold mb-4">Trocar minha senha</h2>
           <form action={updatePassword} className="space-y-3">
@@ -36,13 +54,26 @@ export default async function SettingsPage() {
           </form>
           <p className="text-xs text-stone-400 mt-4">MVP: criação de usuários pelo seed/DB. Próxima fase: convite/gestão na tela.</p>
         </div>
+
         <div className="card p-5 xl:col-span-2">
           <h2 className="font-semibold mb-2">Backup / Exportação</h2>
-          <p className="text-sm text-stone-600 mb-4">Local-first: seu banco está em <code>prisma/dev.db</code> (dev) ou no volume Docker. Faça cópia regular.</p>
-          <div className="flex gap-3 flex-wrap">
-            <a className="btn-ghost" href="/api/export/transactions">Exportar transações (CSV)</a>
+          <p className="text-sm text-stone-600 mb-2">Local-first: seus dados ficam no seu computador.</p>
+          <div className="text-sm text-stone-500 mb-4 space-y-1">
+            <div>Banco: <code className="text-xs">{dbPath}</code> ({dbSize})</div>
+            <div>Pasta de backups: <code className="text-xs">{backupDir}</code></div>
           </div>
-          <p className="text-xs text-stone-400 mt-4">Importação CSV/OFX: próxima iteração (estrutura já prevista em <code>lib/import</code>).</p>
+          <div className="flex gap-3 flex-wrap mb-4">
+            <a className="btn-ghost" href="/api/backup/download">Baixar backup do banco (.db)</a>
+            <a className="btn-ghost" href="/api/export/transactions">Exportar transações (CSV)</a>
+            <form action={backupNow}><button className="btn-primary" type="submit">Criar backup agora</button></form>
+          </div>
+          {backups.length > 0 && (
+            <div>
+              <div className="text-sm font-medium mb-2">Backups recentes</div>
+              <ul className="text-xs text-stone-500 space-y-1">{backups.map(b => <li key={b} className="font-mono">{b}</li>)}</ul>
+            </div>
+          )}
+          <p className="text-xs text-stone-400 mt-4">Dica (Carteirada/Finora): faça backup antes de importar lote grande. Para restaurar, feche o app e substitua o <code>dev.db</code> pelo backup.</p>
         </div>
       </div>
     </AppShell>
