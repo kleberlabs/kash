@@ -2,7 +2,7 @@ import { BANKS, type BankKey } from "./banks";
 
 export type QuickAccountResult = {
   name: string;
-  type: "CHECKING" | "CASH" | "SAVINGS" | "CREDIT_CARD" | "INVESTMENT" | "OTHER";
+  type: "CHECKING" | "CASH" | "SAVINGS" | "CREDIT_CARD" | "INVESTMENT" | "BENEFIT" | "OTHER";
   icon: BankKey;
   color: string;
   initialBalance: number;
@@ -46,11 +46,19 @@ const BANK_ALIASES: { key: BankKey; patterns: string[] }[] = [
   { key: "picpay", patterns: ["picpay", "pic pay"] },
   { key: "sicoob", patterns: ["sicoob"] },
   { key: "sicredi", patterns: ["sicredi"] },
+  { key: "alelo", patterns: ["alelo"] },
+  { key: "pluxee", patterns: ["pluxee", "sodexo"] },
+  { key: "ticket", patterns: ["ticket"] },
+  { key: "vr", patterns: ["vr beneficios"] },
+  { key: "flash", patterns: ["flash"] },
+  { key: "caju", patterns: ["caju"] },
+  { key: "ifood", patterns: ["ifood beneficios", "ifood"] },
+  { key: "swile", patterns: ["swile"] },
   { key: "carteira", patterns: ["carteira", "dinheiro", "especie"] },
 ];
 
 const START_TRIGGER =
-  /^(?:(?:criar|cria|novo|nova|adicionar|adiciona|cadastrar|cadastra)\s+)?(?:(?:um|uma)\s+)?(cartao(?:\s+de\s+credito|\s+credito)?|conta(?:\s+corrente|\s+poupanca|\s+salario|\s+investimento|\s+cc)?|poupanca)\b/i;
+  /^(?:(?:criar|cria|novo|nova|adicionar|adiciona|cadastrar|cadastra)\s+)?(?:(?:um|uma)\s+)?(vale(?:\s+alimentacao|\s+refeicao)?|va|vr|beneficio|cartao(?:\s+de\s+credito|\s+credito|\s+alimentacao|\s+refeicao|\s+beneficio)?|conta(?:\s+corrente|\s+poupanca|\s+salario|\s+investimento|\s+cc)?|poupanca)\b/i;
 
 const BLOCK_WORDS = /\b(paguei|comprei|gastei|recebi|transferi|fatura|pix\s+para|pix\s+recebido)\b/i;
 
@@ -67,7 +75,15 @@ export function parseQuickAccountPhrase(phrase: string): QuickAccountResult | nu
 
   // Determine account type
   let type: QuickAccountResult["type"] = "CHECKING";
-  if (triggerText.startsWith("cartao") || /\bcredito\b/.test(n)) {
+  if (
+    triggerText.startsWith("vale") ||
+    triggerText === "va" ||
+    triggerText === "vr" ||
+    triggerText === "beneficio" ||
+    /\b(alimentacao|refeicao|vale|beneficio|alelo|pluxee|sodexo|ticket|flash|caju|swile)\b/.test(n)
+  ) {
+    type = "BENEFIT";
+  } else if (triggerText.startsWith("cartao") || /\bcredito\b/.test(n)) {
     type = "CREDIT_CARD";
   } else if (triggerText.includes("poupanca") || /\bpoupanca\b/.test(n)) {
     type = "SAVINGS";
@@ -128,11 +144,18 @@ export function parseQuickAccountPhrase(phrase: string): QuickAccountResult | nu
   // Build clean display name
   let name = "";
   if (matchedBankName) {
-    if (type === "CREDIT_CARD") name = `${matchedBankName} Cartão`;
+    if (type === "BENEFIT") {
+      const cleanBank = matchedBankName.replace(/\s*\(VA\/VR\)|\s*Benefícios|\s*\/ Sodexo/gi, "").trim();
+      const suffix = /\brefeicao\b|\bvr\b/.test(n) ? "VR" : /\balimentacao\b|\bva\b/.test(n) ? "VA" : "Benefícios";
+      name = `${cleanBank} ${suffix}`;
+    } else if (type === "CREDIT_CARD") name = `${matchedBankName} Cartão`;
     else if (type === "SAVINGS") name = `${matchedBankName} Poupança`;
     else if (type === "INVESTMENT") name = `${matchedBankName} Investimentos`;
     else if (type === "CASH") name = matchedBankName;
     else name = `${matchedBankName} Conta`;
+  } else if (type === "BENEFIT" && /\bvr\b/.test(n)) {
+    bankKey = "vr";
+    name = "VR Benefícios";
   } else {
     // Fallback custom name from remaining words
     const cleaned = raw
@@ -153,11 +176,13 @@ export function parseQuickAccountPhrase(phrase: string): QuickAccountResult | nu
     name = type === "CREDIT_CARD" && !/cart[aã]o/i.test(baseName) ? `${baseName} Cartão` : baseName;
   }
 
+  const finalBank = BANKS.find(b => b.key === bankKey) || bank;
+
   return {
     name,
     type,
-    icon: bank.key,
-    color: bank.color,
+    icon: finalBank.key,
+    color: finalBank.color,
     initialBalance,
     creditLimit,
     closingDay,

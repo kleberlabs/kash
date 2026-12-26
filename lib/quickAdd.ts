@@ -64,7 +64,13 @@ export function parseQuickPhrase(phrase: string, opts: { categories: {id:string;
   }
   // common aliases
   if (!accountId) {
-    const aliases: Record<string, string[]> = { "nubank": ["nubank","nu"], "inter": ["inter"], "itau": ["itau"], "bradesco": ["bradesco"], "caixa": ["caixa"], "carteira": ["carteira","dinheiro"], "pix": ["pix"] };
+    const aliases: Record<string, string[]> = {
+      "nubank": ["nubank","nu"], "inter": ["inter"], "itau": ["itau"], "bradesco": ["bradesco"],
+      "caixa": ["caixa"], "santander": ["santander"], "mercado": ["mercado pago","mercadopago"],
+      "alelo": ["alelo"], "pluxee": ["pluxee","sodexo"], "ticket": ["ticket"], "vr": ["vr"],
+      "flash": ["flash"], "caju": ["caju"], "ifood": ["ifood beneficios"], "swile": ["swile"],
+      "carteira": ["carteira","dinheiro"], "pix": ["pix"],
+    };
     for (const a of opts.accounts) {
       const na = norm(a.name);
       for (const [key, vals] of Object.entries(aliases)) {
@@ -117,7 +123,7 @@ export function parseQuickPhrase(phrase: string, opts: { categories: {id:string;
     .replace(/\b\d{1,2}\s*(?:vezes|parcelas?)\b/ig, " ")
     .replace(/\b\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})|\d+(?:\.\d{1,2})?\b/g, "")
     .replace(/\b(hoje|ontem|no|na|em|com|de|do|da|pelo|pela|por|reais|real|parcelado|parcela|vezes|total|geral|cartao|cartão|conta|pix)\b/ig, " ")
-    .replace(/\b(nubank|inter|itau|itaú|bradesco|caixa|santander|picpay|mercado pago|c6|carteira|dinheiro)\b/ig, " ")
+    .replace(/\b(nubank|inter|itau|itaú|bradesco|caixa|santander|picpay|mercado pago|c6|alelo|pluxee|sodexo|ticket|flash|caju|swile|carteira|dinheiro)\b/ig, " ")
     .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, " ")
     .replace(/\s+/g, " ").trim();
   if (!description) description = type === "INCOME" ? "Receita" : type === "TRANSFER" ? "Transferência" : "Despesa";

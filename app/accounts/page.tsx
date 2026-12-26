@@ -52,7 +52,7 @@ async function deleteAccount(formData: FormData) {
   revalidatePath("/projection");
 }
 
-const typeLabel: Record<string,string> = { CHECKING:"Conta corrente", CASH:"Dinheiro", SAVINGS:"Poupança", CREDIT_CARD:"Cartão de crédito", INVESTMENT:"Investimento", OTHER:"Outro" };
+const typeLabel: Record<string,string> = { CHECKING:"Conta corrente", CASH:"Dinheiro", SAVINGS:"Poupança", CREDIT_CARD:"Cartão de crédito", BENEFIT:"Vale-Alimentação / Refeição", INVESTMENT:"Investimento", OTHER:"Outro" };
 
 export default async function AccountsPage({ searchParams }: { searchParams: { edit?: string } }) {
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id); if (!hh) return <div className="p-8">Rode o seed.</div>;
@@ -86,30 +86,36 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
         </div>
       </div>
 
-      {balances.some(a=>a.type==="CREDIT_CARD") && (
+      {balances.some(a=>a.type==="CREDIT_CARD" || a.type==="BENEFIT") && (
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-3"><h2 className="font-semibold text-[var(--ink)]">Meus cartões</h2><a href="/cards" className="text-sm text-[#8aa30d] dark:text-[#D7F120] hover:underline font-medium">Ver faturas →</a></div>
+          <div className="flex items-center justify-between mb-3"><h2 className="font-semibold text-[var(--ink)]">Meus cartões &amp; benefícios</h2><a href="/cards" className="text-sm text-[#8aa30d] dark:text-[#D7F120] hover:underline font-medium">Ver faturas →</a></div>
           <div className="flex gap-4 overflow-x-auto pb-2">
-            {balances.filter(a=>a.type==="CREDIT_CARD").map(a => (
+            {balances.filter(a=>a.type==="CREDIT_CARD" || a.type==="BENEFIT").map(a => {
+              const isBenefit = a.type === "BENEFIT";
+              return (
               <div key={a.id} className="relative w-[280px] shrink-0 rounded-2xl p-5 text-white shadow-soft overflow-hidden" style={{background:`linear-gradient(135deg, ${a.color || "#6b7a74"}, #141816)`}}>
                 <div className="absolute -right-8 -bottom-10 w-32 h-32 rounded-full bg-white/10" />
                 <div className="relative flex items-center justify-between">
                   <AccountLogo icon={a.icon} name={a.name} size="md" />
-                  <span className="text-[10px] uppercase tracking-widest opacity-70">Cartão</span>
+                  <span className="text-[10px] uppercase tracking-widest opacity-80">{isBenefit ? "Benefício VA/VR" : "Cartão"}</span>
                 </div>
                 <div className="relative mt-8 text-lg font-semibold truncate">{a.name}</div>
                 <div className="relative mt-4 flex items-end justify-between">
-                  <div><div className="text-[10px] uppercase opacity-70">Saldo / fatura em aberto</div><div className={`text-xl font-bold money ${a.balance<0?"text-rose-200":""}`}>{brl(a.balance)}</div></div>
-                  <span className="text-[11px] opacity-75">{(a as any).closingDay ? `fecha ${(a as any).closingDay}` : "ciclo não definido"}</span>
+                  <div>
+                    <div className="text-[10px] uppercase opacity-70">{isBenefit ? "Saldo disponível" : "Saldo / fatura em aberto"}</div>
+                    <div className={`text-xl font-bold money ${a.balance<0?"text-rose-200":""}`}>{brl(a.balance)}</div>
+                  </div>
+                  {!isBenefit && <span className="text-[11px] opacity-75">{(a as any).closingDay ? `fecha ${(a as any).closingDay}` : "ciclo não definido"}</span>}
                 </div>
-                {a.creditLimit && a.creditLimit > 0 ? (
+                {!isBenefit && a.creditLimit && a.creditLimit > 0 ? (
                   <div className="relative mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] opacity-90">
                     <span>Disponível: <span className="font-semibold money">{brl(Math.max(0, a.creditLimit - Math.max(0, -a.balance)))}</span></span>
                     <span className="opacity-75 money">Limite {brl(a.creditLimit)}</span>
                   </div>
                 ) : null}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -135,7 +141,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
             </div>
             <div><label className="label">Tipo</label><select name="type" className="input" defaultValue={editing?.type || "CHECKING"}>
               <option value="CHECKING">Conta corrente</option><option value="CASH">Dinheiro</option><option value="SAVINGS">Poupança</option>
-              <option value="CREDIT_CARD">Cartão de crédito</option><option value="INVESTMENT">Investimento</option><option value="OTHER">Outro</option>
+              <option value="CREDIT_CARD">Cartão de crédito</option><option value="BENEFIT">Vale-Alimentação / Refeição</option><option value="INVESTMENT">Investimento</option><option value="OTHER">Outro</option>
             </select></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label">Saldo inicial (R$)</label><input name="initialBalance" type="number" step="0.01" className="input" defaultValue={editing?.initialBalance ?? 0} /></div>

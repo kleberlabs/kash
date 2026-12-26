@@ -31,7 +31,7 @@ Controle contas, faturas, parcelas, dívidas, recorrentes, carteira B3/BTC, DARF
 
 <br /><br />
 
-<img src=".github/imagens/dashboard.png" alt="Kash — Visão geral com dados fictícios" width="100%" />
+<img src=".github/imagens/dashboard.png" alt="Kash — Visão geral" width="100%" />
 
 </div>
 
@@ -68,21 +68,21 @@ Seu banco não é apagado — apenas recebe novas colunas e tabelas.
 
 ## O que o Kash reúne
 
-- **Visão geral & Central de comando:** patrimônio total (contas + investimentos), resultado do mês, alertas unificados, lançamento rápido por frase (`"geladeira 2850 em 10x nubank"`), **entrada por voz** e perguntas em linguagem natural.
-- **Contas, Cartões & Faturas:** logos SVG locais dos bancos brasileiros, ciclo aberta/fechada, vencimento, **limite total e disponível**, quitação da fatura em 1 clique e detalhamento dos lançamentos do ciclo.
+- **Visão geral & Central de comando:** patrimônio total (contas + investimentos), resultado do mês, alertas unificados, lançamento rápido por frase (`"geladeira 2850 em 10x nubank"`), **criação de contas, cartões e VA/VR por frase** (`"cartão crédito santander limite 20k vence dia 05"`, `"vale alimentacao alelo saldo 1200"`), **entrada por voz** e perguntas em linguagem natural.
+- **Contas, Cartões & Benefícios (VA/VR):** logos SVG locais dos bancos brasileiros e principais cartões de benefício (**Alelo, Pluxee/Sodexo, Ticket, VR, Flash, Caju, iFood Benefícios e Swile**), ciclo aberta/fechada, vencimento, **limite total e disponível**, quitação da fatura em 1 clique e detalhamento dos lançamentos do ciclo.
 - **Transações & Regras que aprendem:** entradas, saídas, transferências, tags, filtros combinados, conciliação (`✓`), comprovantes anexados, importação **CSV/OFX** com anti-duplicidade e aprendizado automático de categoria.
 - **Dívidas & Financiamentos (`/debts`):** controle separado de empréstimos, financiamentos e acordos com saldo devedor, `%` da renda comprometida, alertas de atraso e **data prevista livre de dívidas**.
 - **Recorrentes com "Pular mês" (`/recurring`):** fila de contas a confirmar (com ajuste de valor para contas variáveis como luz/água) e opção de **pular apenas um mês** sem pausar a regra.
 - **Projeção & Reserva de emergência (`/projection`):** horizontes de `30d`, `60d`, `90d`, `6 meses` e `12 meses`, resumo mês a mês, metas consolidadas e meses de reserva cobertos.
 - **Orçamentos (`/budgets`):** limite fixo em reais **ou `% da renda do mês`** (referência 50/30/20).
-- **Modo Casal (`/couple`):** escopo `Pessoal` vs. `Casa`, rateio (`50/50`, `100% pagador`, `100% outro`) e acerto automático do mês.
+- **Modo Casal & Família (`/couple`):** escopo `Pessoal` vs. `Casa`, gestão de membros da família (parceiro/a, filhos, mãe, pai), rateio automático e acerto do mês para 2 ou mais pessoas.
 - **Investimentos (`/investments`):** B3, FIIs, ETFs, renda fixa e BTC com fita de cotações, **calendário de proventos com sincronização (Brapi)**, régua de renda, **Simulador Efeito Bola de Neve**, **Impostos (DARF) & Resumo IRPF** e edição manual.
 - **Widget Desktop (`/widget`) & Alertas Linux:** janela compacta flutuante com resumo do patrimônio/faturas/DARF e notificação nativa desktop via `scripts/notificar-kash.sh` (`notify-send`).
 - **Privacidade, Backups & Aparência:** `bcryptjs` + cookie `httpOnly`, bloqueio por inatividade, modo privacidade (borra valores), **backup criptografado AES-256-GCM (`.kash.enc`)**, exportação JSON (`schemaVersion: 1`), tema claro/escuro, **6 paletas** e **10 idiomas**.
 
 ---
 
-## Telas do sistema *(dados fictícios)*
+## Telas do sistema
 
 | Contas & Cartões | Investimentos, Proventos & DARF |
 | :---: | :---: |

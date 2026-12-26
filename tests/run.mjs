@@ -387,6 +387,16 @@ const qAcc2 = parseQuickAccountPhrase("conta poupanca inter saldo 5k");
 assert.equal(qAcc2.type, "SAVINGS");
 assert.equal(qAcc2.icon, "inter");
 assert.equal(qAcc2.initialBalance, 5000);
+const qBen1 = parseQuickAccountPhrase("vale alimentacao alelo saldo 1200");
+assert.ok(qBen1);
+assert.equal(qBen1.type, "BENEFIT");
+assert.equal(qBen1.icon, "alelo");
+assert.equal(qBen1.initialBalance, 1200);
+const qBen2 = parseQuickAccountPhrase("vr flash saldo 800");
+assert.ok(qBen2);
+assert.equal(qBen2.type, "BENEFIT");
+assert.equal(qBen2.icon, "flash");
+assert.equal(qBen2.initialBalance, 800);
 // não pode confundir com lançamentos ou fatura
 assert.equal(parseQuickAccountPhrase("mercado 85,90 cartao nubank"), null);
 assert.equal(parseQuickAccountPhrase("paguei fatura 1200 nubank"), null);
