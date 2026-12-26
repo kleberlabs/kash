@@ -81,7 +81,11 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   return (
     <AppShell userName={user.name}>
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
-        <div><h1 className="text-2xl font-bold">Transações</h1><p className="text-stone-500 text-sm">Lançamentos do mês. Registre entradas, saídas e transferências.</p></div>
+        <div>
+          <p className="text-sm font-medium text-brand-700 mb-1">Movimentações</p>
+          <h1 className="page-title">Transações</h1>
+          <p className="page-sub">Registre entradas, saídas e transferências do mês.</p>
+        </div>
         <form className="flex items-center gap-2 flex-wrap">
           <input type="month" name="month" defaultValue={month} className="input w-auto" />
           <input name="q" defaultValue={searchParams.q||""} placeholder="Buscar..." className="input w-40" />
@@ -91,9 +95,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="card p-4"><div className="text-xs text-stone-500">Receitas (filtro)</div><div className="text-xl font-bold text-emerald-700 money">{brl(totalIncome)}</div></div>
-        <div className="card p-4"><div className="text-xs text-stone-500">Despesas (filtro)</div><div className="text-xl font-bold text-rose-700 money">{brl(totalExpense)}</div></div>
-        <div className="card p-4"><div className="text-xs text-stone-500">Resultado (filtro)</div><div className={`text-xl font-bold money ${totalIncome-totalExpense>=0?"text-emerald-700":"text-rose-700"}`}>{brl(totalIncome-totalExpense)}</div></div>
+        <div className="kpi"><div className="text-sm text-stone-500">Receitas (filtro)</div><div className="text-2xl font-bold text-emerald-700 money mt-2">{brl(totalIncome)}</div></div>
+        <div className="kpi"><div className="text-sm text-stone-500">Despesas (filtro)</div><div className="text-2xl font-bold text-rose-700 money mt-2">{brl(totalExpense)}</div></div>
+        <div className="kpi"><div className="text-sm text-stone-500">Resultado (filtro)</div><div className={`text-2xl font-bold money mt-2 ${totalIncome-totalExpense>=0?"text-emerald-700":"text-rose-700"}`}>{brl(totalIncome-totalExpense)}</div></div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

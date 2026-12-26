@@ -41,7 +41,7 @@ export default async function GoalsPage() {
   const goals = await prisma.goal.findMany({ where: { householdId: hh.id }, orderBy: { createdAt: "desc" } });
   return (
     <AppShell userName={user.name}>
-      <div className="mb-6"><h1 className="text-2xl font-bold">Metas</h1><p className="text-stone-500 text-sm">Reserva, viagem, quitar dívida — acompanhe o progresso.</p></div>
+      <div className="mb-6"><p className="text-sm font-medium text-brand-700 mb-1">Planejamento</p><h1 className="page-title">Metas</h1><p className="page-sub">Reserva, viagem, quitar dívida — acompanhe o progresso.</p></div>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="card p-5">
           <h2 className="font-semibold mb-4">Nova meta</h2>

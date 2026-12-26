@@ -68,7 +68,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
   return (
     <AppShell userName={user.name}>
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
-        <div><h1 className="text-2xl font-bold">Recorrentes</h1><p className="text-stone-500 text-sm">Contas fixas. Gere os lançamentos do mês sem duplicar.</p></div>
+        <div><p className="text-sm font-medium text-brand-700 mb-1">Planejamento</p><h1 className="page-title">Recorrentes</h1><p className="page-sub">Contas fixas. Gere os lançamentos do mês sem duplicar.</p></div>
         <form action={generateMonth} className="flex items-center gap-2">
           <input type="month" name="month" defaultValue={month} className="input w-auto" />
           <button className="btn-primary" type="submit">Gerar lançamentos do mês</button>

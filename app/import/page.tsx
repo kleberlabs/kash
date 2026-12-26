@@ -11,8 +11,9 @@ export default async function ImportPage() {
   return (
     <AppShell userName={user.name}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Importar / Exportar</h1>
-        <p className="text-stone-500 text-sm">Importe CSV com prévia e anti-duplicidade. Faça backup do seu banco local.</p>
+        <p className="text-sm font-medium text-brand-700 mb-1">Dados</p>
+        <h1 className="page-title">Importar / Exportar</h1>
+        <p className="page-sub">Importe CSV com prévia e anti-duplicidade. Faça backup do seu banco local.</p>
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="card p-5">
