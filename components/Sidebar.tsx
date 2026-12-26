@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Wallet, ArrowLeftRight, PieChart, Target, Repeat, BarChart3, Tags, CreditCard, Layers, CalendarClock, TrendingUp, Settings, ShieldCheck, Menu, X, Users, HandCoins } from "lucide-react";
 import { BrandMark } from "./BrandMark";
+import { QuickHeaderActions } from "./QuickHeaderActions";
 import { useState } from "react";
 import { t, type Locale, type TranslationKey } from "@/lib/i18n";
 
@@ -74,9 +75,12 @@ export function Sidebar({ userName, locale = "pt-BR" }: { userName: string; loca
             <Icon size={17} /> {t(locale, it.labelKey)}
           </Link>;
         })}
-        <div className="px-3 pt-3 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center font-bold text-sm">{userName[0]?.toUpperCase() || "K"}</div>
-          <div className="min-w-0"><div className="text-sm font-medium text-[var(--ink)] truncate">{userName}</div><div className="text-[11px] text-[var(--muted)]">{t(locale, "app.local")}</div></div>
+        <div className="px-3 pt-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center font-bold text-sm shrink-0">{userName[0]?.toUpperCase() || "K"}</div>
+            <div className="min-w-0"><div className="text-sm font-medium text-[var(--ink)] truncate">{userName}</div><div className="text-[11px] text-[var(--muted)]">{t(locale, "app.local")}</div></div>
+          </div>
+          <QuickHeaderActions />
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { BrandMark } from "./BrandMark";
+import { QuickHeaderActions } from "./QuickHeaderActions";
 import { CommandPalette } from "./CommandPalette";
 import { IdleLock } from "./IdleLock";
 import { PwaRegister } from "./PwaRegister";
@@ -19,7 +20,7 @@ export function AppShell({ userName, children }: { userName: string; children: R
             <div className="font-bold text-[var(--ink)] leading-tight">{t(locale, "app.subtitle")}</div>
           </div>
         </div>
-        <div className="text-xs text-[var(--muted)]">local-first</div>
+        <QuickHeaderActions />
       </div>
       <Sidebar userName={userName} locale={locale} />
       <CommandPalette />

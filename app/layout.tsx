@@ -16,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={font.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{__html:`(function(){try{var t=localStorage.getItem('kash-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);var a=localStorage.getItem('kash-accent');if(a){document.documentElement.dataset.accent=a;}}catch(e){}})();`}} />
+        <script dangerouslySetInnerHTML={{__html:`(function(){try{var t=localStorage.getItem('kash-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);var a=localStorage.getItem('kash-accent');if(a){document.documentElement.dataset.accent=a;}if(localStorage.getItem('kash-privacy')==='1'){document.documentElement.dataset.privacy='1';}}catch(e){}})();`}} />
       </head>
       <body className="font-[family-name:var(--font-sans)] antialiased">{children}</body>
     </html>
