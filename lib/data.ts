@@ -74,7 +74,17 @@ export async function getDashboardData(householdId: string, month: string) {
   // recent large tx
   const topExpenses = [...transactions].filter(t=>t.type==="EXPENSE").sort((a,b)=>b.amount-a.amount).slice(0,5);
 
-  return { accounts: balances, categories, members, transactions, budgets, income, expense, net: income - expense, byCategory: Object.values(byCategory).sort((a,b)=>b.value-a.value), month, evolution, budgetRows, upcoming, topExpenses };
+  // previous month category spend (for insights)
+  const prevStart = new Date(year, mon - 2, 1);
+  const prevEnd = new Date(year, mon - 1, 0, 23,59,59);
+  const prevTx = allTx.filter(t => t.date >= prevStart && t.date <= prevEnd && t.type === "EXPENSE");
+  const prevByCategory: Record<string, number> = {};
+  for (const t of prevTx) {
+    const name = (t as any).category?.name || categories.find(c=>c.id===t.categoryId)?.name || "Sem categoria";
+    prevByCategory[name] = (prevByCategory[name] || 0) + t.amount;
+  }
+
+  return { accounts: balances, categories, members, transactions, budgets, income, expense, net: income - expense, byCategory: Object.values(byCategory).sort((a,b)=>b.value-a.value), month, evolution, budgetRows, upcoming, topExpenses, prevByCategory, allTxCount: allTx.length };
 }
 
 export function getCurrentMonth() { return monthKey(new Date()); }

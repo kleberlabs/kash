@@ -4,9 +4,14 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
 function norm(s: string) { return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g,"").trim(); }
-function parseAmount(v: string) { return Math.abs(Number(String(v||"0").replace(/\./g,"").replace(",","."))); }
+function parseAmount(v: string) {
+  const raw = String(v||"").trim();
+  if (/^-?\d+\.\d{1,2}$/.test(raw)) return Math.abs(Number(raw)); // OFX
+  return Math.abs(Number(raw.replace(/\./g,"").replace(",",".")));
+}
 function parseDate(v: string) {
   const s = String(v||"").trim();
+  if (/^\d{8}$/.test(s)) return new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}T12:00:00`); // OFX
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s.slice(0,10)+"T12:00:00");
   const m = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
   if (m) return new Date(`${m[3]}-${m[2]}-${m[1]}T12:00:00`);

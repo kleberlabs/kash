@@ -11,7 +11,8 @@
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio",
-    "db:demo": "node prisma/demo-rich.js"
+    "db:demo": "node prisma/demo-rich.js",
+    "test": "node tests/run.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

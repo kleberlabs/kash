@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ArrowLeftRight, Wallet, Tags, PiggyBank, Repeat, Settings, LogOut, Target, Upload } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, Wallet, Tags, PiggyBank, Repeat, Settings, LogOut, Target, Upload, LineChart, FileBarChart2 } from "lucide-react";
 import { PrivacyToggle } from "./PrivacyToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { BrandMark } from "./BrandMark";
@@ -14,6 +14,8 @@ const items = [
   { href: "/budgets", label: "Orçamento", icon: PiggyBank },
   { href: "/recurring", label: "Recorrentes", icon: Repeat },
   { href: "/goals", label: "Metas", icon: Target },
+  { href: "/investments", label: "Investimentos", icon: LineChart },
+  { href: "/reports", label: "Relatórios", icon: FileBarChart2 },
   { href: "/import", label: "Importar/Exportar", icon: Upload },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];

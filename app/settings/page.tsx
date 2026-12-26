@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { revalidatePath } from "next/cache";
 import { hashPassword } from "@/lib/auth";
 import { makeBackup, getDbPath } from "@/lib/backup";
+import { RestoreBackup } from "@/components/RestoreBackup";
 import fs from "fs";
 
 async function updatePassword(formData: FormData) {
@@ -35,10 +36,10 @@ export default async function SettingsPage() {
 
   return (
     <AppShell userName={user.name}>
-      <div className="mb-6"><h1 className="text-2xl font-bold">Configurações</h1><p className="text-[var(--muted)] text-sm">Casa, usuários, segurança local e backup.</p></div>
+      <div className="mb-6"><h1 className="text-2xl font-bold">Configurações</h1><p className="text-[var(--muted)] text-sm">Segurança local, backup automático e restauração.</p></div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="card p-5">
-          <h2 className="font-semibold mb-4">Household</h2>
+          <h2 className="font-semibold mb-4">Casa / perfil</h2>
           <div className="text-sm"><span className="text-[var(--muted)]">Nome:</span> <span className="font-medium">{hh?.name || "—"}</span></div>
           <div className="mt-4">
             <div className="text-sm text-[var(--muted)] mb-2">Membros</div>
@@ -66,6 +67,12 @@ export default async function SettingsPage() {
             <a className="btn-ghost" href="/api/backup/download">Baixar backup do banco (.db)</a>
             <a className="btn-ghost" href="/api/export/transactions">Exportar transações (CSV)</a>
             <form action={backupNow}><button className="btn-primary" type="submit">Criar backup agora</button></form>
+            <RestoreBackup />
+          </div>
+          <div className="mt-4 p-4 bg-[var(--card2)] rounded-xl text-sm text-[var(--ink2)]">
+            <div className="font-medium mb-1">Backup automático (Linux Mint)</div>
+            <p className="text-xs text-[var(--muted)] mb-2">Agende o script <code>scripts/auto-backup.sh</code> (mantém os últimos 30 backups em <code>~/Backups/kash</code>). Ex.: <code>crontab -e</code> e adicione:</p>
+            <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 20 * * * /home/kleber/Área\ de\ trabalho/Kash/scripts/auto-backup.sh &gt;&gt; ~/Backups/kash/auto.log 2&gt;&amp;1</pre>
           </div>
           {backups.length > 0 && (
             <div>

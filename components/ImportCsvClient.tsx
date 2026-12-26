@@ -9,6 +9,23 @@ export default function ImportCsvClient() {
   const [loading, setLoading] = useState(false);
 
   function parse(text: string): Row[] {
+    if (text.includes("<OFX")) {
+      const blocks = text.match(/<STMTTRN>[\s\S]*?<\/STMTTRN>/gi) || [];
+      return blocks.map(b => {
+        const tag = (name: string) => (b.match(new RegExp(`<${name}>([^<]*)`, "i"))?.[1] || "").trim();
+        const amt = Number(tag("TRNAMT").replace(",", "."));
+        const d = tag("DTPOSTED");
+        const iso = /^\d{8}/.test(d) ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d;
+        return {
+          data: iso,
+          tipo: amt < 0 ? "EXPENSE" : "INCOME",
+          descricao: tag("MEMO") || tag("NAME") || "Importado OFX",
+          valor: String(Math.abs(amt)),
+          conta: "",
+          categoria: "",
+        };
+      }).filter(r => r.data && Number(r.valor) > 0);
+    }
     const lines = text.replace(/\r/g, "").split("\n").filter(l => l.trim());
     if (lines.length < 2) return [];
     const sep = lines[0].includes(";") ? ";" : ",";
@@ -57,7 +74,7 @@ export default function ImportCsvClient() {
 
   return (
     <div className="space-y-4">
-      <input type="file" accept=".csv,text/csv" className="input" onChange={onFile} />
+      <input type="file" accept=".csv,.ofx,.qfx,text/csv,text/plain" className="input" onChange={onFile} />
       {status && <div className="text-sm text-[var(--ink2)]">{status}</div>}
       {rows.length > 0 && (
         <>

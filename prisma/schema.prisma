@@ -46,6 +46,8 @@ model Household {
   budgets      Budget[]
   recurring    RecurringRule[]
   goals        Goal[]
+  investments  InvestmentAsset[]
+  investmentMovements InvestmentMovement[]
 }
 
 model HouseholdMember {
@@ -169,7 +171,10 @@ model RecurringRule {
   amount      Float
   description String
   dayOfMonth  Int      @default(1)
+  monthOfYear Int?     // 1-12, usado quando frequency=YEARLY
+  frequency   String   @default("MONTHLY") // MONTHLY | YEARLY
   active      Boolean  @default(true)
+  isVariable  Boolean  @default(false)
   createdAt   DateTime @default(now())
 
   household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
@@ -189,3 +194,37 @@ model Goal {
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
 }
+
+model InvestmentAsset {
+  id            String   @id @default(cuid())
+  householdId   String
+  ticker        String
+  name          String
+  kind          String   @default("STOCK") // CRYPTO | STOCK | FII | ETF | FIXED
+  quantity      Float    @default(0)
+  avgPrice      Float    @default(0)
+  currentPrice  Float    @default(0)
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  household  Household            @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  movements  InvestmentMovement[]
+  @@unique([householdId, ticker])
+}
+
+model InvestmentMovement {
+  id          String   @id @default(cuid())
+  householdId String
+  assetId     String
+  type        String   // BUY | SELL | DIVIDEND
+  quantity    Float    @default(0)
+  price       Float    @default(0)
+  total       Float
+  date        DateTime
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  household Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  asset     InvestmentAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+

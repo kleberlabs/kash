@@ -13,12 +13,12 @@ export default async function ImportPage() {
       <div className="mb-6">
         <p className="text-sm font-medium text-[#8aa30d] dark:text-[#D7F120] mb-1">Dados</p>
         <h1 className="page-title">Importar / Exportar</h1>
-        <p className="page-sub">Importe CSV com prévia e anti-duplicidade. Faça backup do seu banco local.</p>
+        <p className="page-sub">Importe CSV ou OFX (extrato bancário) com prévia e anti-duplicidade. Faça backup do seu banco local.</p>
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="card p-5">
-          <h2 className="font-semibold mb-3">Importar CSV (com prévia)</h2>
-          <p className="text-sm text-[var(--muted)] mb-4">Formato aceito: <code>data;tipo;descricao;valor;conta;categoria</code> (separador <code>;</code> ou <code>,</code>). O sistema marca possíveis duplicadas (mesma data + valor + descrição).</p>
+          <h2 className="font-semibold mb-3">Importar CSV ou OFX (com prévia)</h2>
+          <p className="text-sm text-[var(--muted)] mb-4">CSV: <code>data;tipo;descricao;valor;conta;categoria</code> (<code>;</code> ou <code>,</code>). OFX/QFX: exporte o extrato do banco e selecione o arquivo — o sistema lê data, descrição e valor, marca possíveis duplicadas e permite revisar antes de confirmar.</p>
           <ImportCsvClient />
         </div>
         <div className="card p-5">

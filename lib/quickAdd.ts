@@ -5,6 +5,8 @@ export type QuickAddResult = {
   date: Date;
   categoryId?: string | null;
   accountId?: string | null;
+  installments?: number;
+  installmentTotal?: number;
 };
 
 const incomeWords = ["recebi", "receita", "salario", "salário", "pix recebido", "ganhei", "entrada", "renda", "freela", "depósito", "deposito"];
@@ -19,11 +21,24 @@ export function parseQuickPhrase(phrase: string, opts: { categories: {id:string;
   if (!raw) return null;
   const n = norm(raw);
 
-  // amount: last number-like token (supports 1.234,56 or 1234.56 or 50)
+  // installments: "3x", "em 10x", "10 parcelas"
+  let installments = 1;
+  const instM = n.match(/\b(?:em\s+)?(\d{1,2})\s*x\b/) || n.match(/\b(\d{1,2})\s*(?:vezes|parcelas?)\b/);
+  if (instM) { installments = Math.max(1, Math.min(48, Number(instM[1]))); }
+
+  // amount: prefer value near currency or the largest/most money-like; ignore the installment number
   const moneyMatches = [...raw.matchAll(/(?:r\$\s*)?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})|\d+(?:\.\d{1,2})?)/gi)];
-  if (moneyMatches.length === 0) return null;
-  const m = moneyMatches[moneyMatches.length - 1][1];
-  const amount = parseFloat(m.replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+  const candidates = moneyMatches.map(x => {
+    const token = x[1];
+    const val = parseFloat(token.replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+    const idx = x.index ?? 0;
+    const ctx = raw.slice(Math.max(0, idx-3), idx+token.length+3).toLowerCase();
+    const isInstallment = new RegExp(`\\b${token}\\s*x\\b`).test(ctx) || new RegExp(`\\b${token}\\s*(?:vezes|parcelas)\\b`).test(ctx);
+    return { token, val, idx, isInstallment, hasCurrency: /r\$\s*$/i.test(raw.slice(Math.max(0,idx-3), idx)) || /r\$/i.test(x[0]) };
+  }).filter(c => !isNaN(c.val) && c.val > 0 && !c.isInstallment);
+  if (candidates.length === 0) return null;
+  const pick = candidates.find(c=>c.hasCurrency) || candidates.sort((a,b)=>b.val-a.val)[0];
+  const amount = pick.val;
   if (!amount || amount <= 0) return null;
 
   let type: "INCOME" | "EXPENSE" | "TRANSFER" = "EXPENSE";
@@ -98,13 +113,16 @@ export function parseQuickPhrase(phrase: string, opts: { categories: {id:string;
   // description: remove amount and common tokens
   let description = raw
     .replace(/r\$\s*/ig, "")
+    .replace(/\b(?:em\s+)?\d{1,2}\s*x\b/ig, " ")
+    .replace(/\b\d{1,2}\s*(?:vezes|parcelas?)\b/ig, " ")
     .replace(/\b\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})|\d+(?:\.\d{1,2})?\b/g, "")
-    .replace(/\b(hoje|ontem|no|na|em|com|de|do|da|pelo|pela|por|reais|real)\b/ig, " ")
+    .replace(/\b(hoje|ontem|no|na|em|com|de|do|da|pelo|pela|por|reais|real|parcelado|parcela|vezes|total|geral|cartao|cartão|conta|pix)\b/ig, " ")
+    .replace(/\b(nubank|inter|itau|itaú|bradesco|caixa|santander|picpay|mercado pago|c6|carteira|dinheiro)\b/ig, " ")
     .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, " ")
     .replace(/\s+/g, " ").trim();
   if (!description) description = type === "INCOME" ? "Receita" : type === "TRANSFER" ? "Transferência" : "Despesa";
   // capitalize first letter
   description = description.charAt(0).toUpperCase() + description.slice(1);
 
-  return { type, amount, description, date, categoryId, accountId };
+  return { type, amount, description, date, categoryId, accountId, installments, installmentTotal: installments > 1 ? amount : undefined };
 }

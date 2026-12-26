@@ -1,12 +1,13 @@
 import { requireUser, getHouseholdForUser } from "@/lib/auth";
 import { getDashboardData, getCurrentMonth } from "@/lib/data";
 import { AppShell } from "@/components/AppShell";
-import { StatCard } from "@/components/StatCard";
 import { brl, monthLabel } from "@/lib/format";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownRight, Plus, CalendarDays, TrendingUp } from "lucide-react";
 import { QuickAddBar } from "@/components/QuickAddBar";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { buildInsights } from "@/lib/insights";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 
 export default async function Dashboard({ searchParams }: { searchParams: { month?: string } }) {
   const user = await requireUser();
@@ -26,6 +27,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
           <p className="page-sub">{monthLabel(month)} • seus dados ficam neste dispositivo</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Link href="/reports" className="btn-ghost">Relatório do mês</Link>
           <Link href="/transactions" className="btn-primary"><Plus size={16}/> Nova transação</Link>
           <form className="flex items-center gap-2">
             <input type="month" name="month" defaultValue={month} className="input w-auto" />
@@ -35,7 +37,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
       </div>
 
       <div className="mb-6">
-        <QuickAddBar />
+        <QuickAddBar month={month} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
@@ -98,12 +100,46 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Saldo total" value={brl(totalBalance)} tone={totalBalance >= 0 ? "blue" : "red"} hint={`${data.accounts.length} contas ativas`} />
-        <StatCard label="Receitas do mês" value={brl(data.income)} tone="green" hint="Entradas no período" />
-        <StatCard label="Despesas do mês" value={brl(data.expense)} tone="red" hint="Saídas no período" />
-        <StatCard label="Resultado do mês" value={brl(data.net)} tone={data.net >= 0 ? "green" : "red"} hint={data.net >= 0 ? "Você fechou no azul" : "Atenção ao saldo do mês"} />
-      </div>
+      {(() => {
+        const insights = buildInsights({
+          month,
+          income: data.income,
+          expense: data.expense,
+          net: data.net,
+          budgetRows: data.budgetRows as any,
+          upcoming: data.upcoming as any,
+          transactions: data.transactions as any,
+          byCategory: data.byCategory as any,
+          prevByCategory: (data as any).prevByCategory || {},
+          totalBalance,
+        });
+        const iconFor = (tone:string) => tone==="bad" ? <AlertTriangle size={16} className="text-rose-500"/> : tone==="warn" ? <AlertTriangle size={16} className="text-amber-500"/> : tone==="good" ? <CheckCircle2 size={16} className="text-emerald-500"/> : <Info size={16} className="text-sky-500"/>;
+        const borderFor = (tone:string) => tone==="bad" ? "border-rose-500/20 bg-rose-500/5" : tone==="warn" ? "border-amber-500/20 bg-amber-500/5" : tone==="good" ? "border-emerald-500/20 bg-emerald-500/5" : "border-sky-500/20 bg-sky-500/5";
+        return (
+          <div className="card p-5 mb-6">
+            <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+              <div>
+                <h2 className="font-semibold text-[var(--ink)]">Merece atenção</h2>
+                <p className="text-xs text-[var(--muted)] mt-0.5">Insights locais sobre seu mês (sem nuvem)</p>
+              </div>
+              <span className="pill">{insights.length} {insights.length===1?"ponto":"pontos"}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {insights.map((ins, i) => (
+                <div key={i} className={`rounded-xl border px-4 py-3 ${borderFor(ins.tone)}`}>
+                  <div className="flex items-start gap-2">
+                    <div className="mt-0.5 shrink-0">{iconFor(ins.tone)}</div>
+                    <div>
+                      <div className="text-sm font-medium text-[var(--ink)]">{ins.title}</div>
+                      <div className="text-xs text-[var(--muted)] mt-1 leading-relaxed">{ins.detail}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
         <div className="card p-5 xl:col-span-2">

@@ -8,6 +8,8 @@ import { Repeat, CalendarClock, Pause, Play, Trash2, Plus } from "lucide-react";
 async function createRecurring(formData: FormData) {
   "use server";
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id); if (!hh) return;
+  const frequency = String(formData.get("frequency")||"MONTHLY");
+  const monthOfYearRaw = String(formData.get("monthOfYear")||"");
   await prisma.recurringRule.create({ data: {
     householdId: hh.id,
     accountId: String(formData.get("accountId")),
@@ -17,6 +19,9 @@ async function createRecurring(formData: FormData) {
     amount: Number(String(formData.get("amount")||"0").replace(",", ".")),
     description: String(formData.get("description")||"Recorrente"),
     dayOfMonth: Math.min(28, Math.max(1, Number(formData.get("dayOfMonth")||1))),
+    frequency,
+    monthOfYear: frequency === "YEARLY" && monthOfYearRaw ? Math.min(12, Math.max(1, Number(monthOfYearRaw))) : null,
+    isVariable: String(formData.get("isVariable")||"") === "on",
   }});
   revalidatePath("/recurring");
 }
@@ -45,12 +50,13 @@ async function generateMonth(formData: FormData) {
   const start = new Date(y, m-1, 1); const end = new Date(y, m, 0, 23,59,59);
   const rules = await prisma.recurringRule.findMany({ where: { householdId: hh.id, active: true } });
   for (const r of rules) {
+    if ((r as any).frequency === "YEARLY" && (r as any).monthOfYear && (r as any).monthOfYear !== m) continue;
     const existing = await prisma.transaction.findFirst({ where: { householdId: hh.id, recurringRuleId: r.id, date: { gte: start, lte: end } } });
     if (existing) continue;
     const date = new Date(y, m-1, Math.min(r.dayOfMonth, 28), 12, 0, 0);
     await prisma.transaction.create({ data: {
       householdId: hh.id, accountId: r.accountId, categoryId: r.categoryId, createdById: user.id, paidById: user.id,
-      type: r.type, scope: "PERSONAL", amount: r.amount, description: r.description, date, splitMode: "EQUAL", recurringRuleId: r.id,
+      type: r.type, scope: "PERSONAL", amount: r.amount, description: r.description + ((r as any).isVariable ? " (valor variável)" : ""), date, splitMode: "EQUAL", recurringRuleId: r.id,
     }});
   }
   revalidatePath("/recurring"); revalidatePath("/transactions"); revalidatePath("/dashboard");
@@ -100,14 +106,22 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
             <div><label className="label">Descrição</label><input name="description" className="input" placeholder="Ex.: Aluguel" required /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label">Tipo</label><select name="type" className="input"><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option></select></div>
+              <div><label className="label">Frequência</label><select name="frequency" className="input"><option value="MONTHLY">Mensal</option><option value="YEARLY">Anual</option></select></div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div><label className="label">Dia do mês</label><input name="dayOfMonth" type="number" min="1" max="28" defaultValue="1" className="input" /></div>
+              <div><label className="label">Mês (se anual)</label><select name="monthOfYear" className="input"><option value="">—</option>{["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"].map((n,i)=><option key={i+1} value={i+1}>{i+1} - {n}</option>)}</select></div>
             </div>
             <div><label className="label">Valor (R$)</label><input name="amount" type="number" step="0.01" className="input" required /></div>
+            <label className="flex items-start gap-2 text-sm text-[var(--ink2)]">
+              <input type="checkbox" name="isVariable" className="mt-1" />
+              <span>Valor variável (ex.: luz, água). O valor salvo é uma estimativa — você pode ajustar o lançamento depois.</span>
+            </label>
             <div><label className="label">Conta</label><select name="accountId" className="input">{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
             <div><label className="label">Categoria</label><select name="categoryId" className="input"><option value="">Sem</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             <button className="btn-primary w-full justify-center" type="submit">Salvar recorrência</button>
           </form>
-          <p className="text-xs text-[var(--muted)] mt-4">“Gerar lançamentos do mês” cria as transações deste mês (pula as que já foram geradas por esta regra).</p>
+          <p className="text-xs text-[var(--muted)] mt-4">“Gerar lançamentos do mês” cria as transações deste mês (pula as que já foram geradas por esta regra). Para contas variáveis (luz/água/IPVA parcelado mensalmente), marque “valor variável” e ajuste o valor no lançamento quando chegar a fatura.</p>
         </div>
 
         <div className="card p-5 overflow-auto">
@@ -124,7 +138,11 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
                 <td><span className="inline-flex w-8 h-8 rounded-lg bg-[var(--card2)] items-center justify-center text-xs font-semibold text-[var(--ink2)]">{r.dayOfMonth}</span></td>
                 <td>
                   <div className="font-medium text-[var(--ink)]">{r.description}</div>
-                  {!r.active && <div className="text-xs text-[var(--muted)]">pausada</div>}
+                  <div className="text-xs text-[var(--muted)]">
+                    {(r as any).frequency === "YEARLY" ? `Anual • mês ${(r as any).monthOfYear || "?"}` : "Mensal"}
+                    {(r as any).isVariable ? " • valor variável" : ""}
+                    {!r.active ? " • pausada" : ""}
+                  </div>
                 </td>
                 <td className="text-[var(--muted)]">{r.account.name}</td>
                 <td><span className="pill">{r.category?.name||"—"}</span></td>
