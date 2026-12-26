@@ -1,4 +1,5 @@
 import { requireUser, getHouseholdForUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { getDashboardData, getCurrentMonth } from "@/lib/data";
 import { AppShell } from "@/components/AppShell";
 import { brl, monthLabel } from "@/lib/format";
@@ -7,7 +8,9 @@ import { ArrowUpRight, ArrowDownRight, Plus, CalendarDays, TrendingUp } from "lu
 import { QuickAddBar } from "@/components/QuickAddBar";
 import { AccountAvatar } from "@/components/AccountAvatar";
 import { buildInsights } from "@/lib/insights";
-import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, CreditCard, CalendarClock, Layers } from "lucide-react";
+import { summarizeCards, dueLabel } from "@/lib/cards";
+import { buildForecast } from "@/lib/forecast";
 
 export default async function Dashboard({ searchParams }: { searchParams: { month?: string } }) {
   const user = await requireUser();
@@ -17,6 +20,17 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
   const data = await getDashboardData(household.id, month);
   const totalBalance = data.accounts.reduce((s,a)=>s+a.balance,0);
   const maxEvo = Math.max(...data.evolution.map(e => Math.max(e.income, e.expense)), 1);
+  const [assets, allTx, recurring, autoPlans] = await Promise.all([
+    prisma.investmentAsset.findMany({ where: { householdId: household.id } }),
+    prisma.transaction.findMany({ where: { householdId: household.id }, orderBy: { date: "asc" } }),
+    prisma.recurringRule.findMany({ where: { householdId: household.id, active: true } }),
+    prisma.investmentAutoPlan.findMany({ where: { householdId: household.id, active: true }, include: { asset: true } }),
+  ]);
+  const investmentValue = assets.reduce((s,a)=>s+a.quantity*a.currentPrice,0);
+  const wealth = totalBalance + investmentValue;
+  const cards = summarizeCards(data.accounts, allTx);
+  const toPay = cards.reduce((s,c)=>s+c.toPay,0);
+  const forecast = buildForecast({ accounts: data.accounts, allTx: allTx as any, recurring, autoPlans, horizonDays: 30 });
 
   return (
     <AppShell userName={user.name}>
@@ -46,20 +60,20 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
           <div className="absolute right-20 bottom-0 w-32 h-32 rounded-full bg-[var(--card)]/5" />
           <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
-              <div className="text-[#b7c2bd] text-sm font-medium">Saldo total nas contas</div>
-              <div className="text-4xl md:text-5xl font-bold mt-2 tracking-tight money">{brl(totalBalance)}</div>
+              <div className="text-[#b7c2bd] text-sm font-medium">Patrimônio total <span className="opacity-70">(contas + investimentos)</span></div>
+              <div className="text-4xl md:text-5xl font-bold mt-2 tracking-tight money text-[#D7F120]">{brl(wealth)}</div>
               <div className="mt-5 flex flex-wrap gap-3">
-                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[160px]">
+                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[150px]">
                   <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><ArrowUpRight size={14}/> Receitas do mês</div>
                   <div className="text-xl font-semibold mt-1 money">{brl(data.income)}</div>
                 </div>
-                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[160px]">
+                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[150px]">
                   <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><ArrowDownRight size={14}/> Despesas do mês</div>
                   <div className="text-xl font-semibold mt-1 money">{brl(data.expense)}</div>
                 </div>
-                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[160px]">
-                  <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><TrendingUp size={14}/> Resultado</div>
-                  <div className="text-xl font-semibold mt-1 money">{brl(data.net)}</div>
+                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[150px]">
+                  <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><TrendingUp size={14}/> Investimentos</div>
+                  <div className="text-xl font-semibold mt-1 money">{brl(investmentValue)}</div>
                 </div>
               </div>
             </div>
@@ -96,6 +110,45 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
               </div>
             ))}
             {data.upcoming.length===0 && <div className="text-sm text-[var(--muted)] py-6 text-center">Nenhuma recorrência cadastrada.</div>}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+        <div className="card p-5">
+          <div className="flex items-center justify-between mb-4 gap-2">
+            <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center"><CreditCard size={18}/></div><div><h2 className="font-semibold text-[var(--ink)]">Faturas de cartão</h2><p className="text-xs text-[var(--muted)]">Ciclos abertos e fechados</p></div></div>
+            <Link href="/cards" className="text-sm text-[#8aa30d] dark:text-[#D7F120] hover:underline font-medium">Ver</Link>
+          </div>
+          <div className="space-y-3">
+            {cards.slice(0,5).map(c => <div key={c.account.id} className="flex items-center justify-between gap-3 py-1">
+              <div className="flex items-center gap-2.5 min-w-0"><AccountAvatar name={c.account.name} icon={c.account.icon} color={c.account.color} type={c.account.type} size="sm" /><div className="min-w-0"><div className="text-sm text-[var(--ink)] truncate">{c.account.name}</div><div className="text-[11px] text-[var(--muted)]">{c.closed ? dueLabel(c.closed.due) : "sem ciclo"}</div></div></div>
+              <div className="text-sm font-semibold whitespace-nowrap money text-rose-500">{brl(c.toPay)}</div>
+            </div>)}
+            {cards.length===0 && <div className="text-sm text-[var(--muted)] py-5 text-center">Nenhum cartão cadastrado.</div>}
+          </div>
+          {cards.length>0 && <div className="mt-4 pt-3 border-t border-[var(--line)] flex justify-between text-sm"><span className="text-[var(--muted)]">Total a pagar</span><span className="font-bold money text-rose-500">{brl(toPay)}</span></div>}
+        </div>
+        <div className="card p-5">
+          <div className="flex items-center justify-between mb-4 gap-2">
+            <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center"><CalendarClock size={18}/></div><div><h2 className="font-semibold text-[var(--ink)]">Projeção • 30 dias</h2><p className="text-xs text-[var(--muted)]">Fixos, parcelas, faturas e aportes</p></div></div>
+            <Link href="/projection" className="text-sm text-[#8aa30d] dark:text-[#D7F120] hover:underline font-medium">Ver</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-xl bg-[var(--card2)] p-3"><div className="text-xs text-[var(--muted)]">Saldo previsto</div><div className={`text-lg font-bold mt-1 money ${forecast.endBalance>=0?"text-emerald-500":"text-rose-500"}`}>{brl(forecast.endBalance)}</div></div>
+            <div className="rounded-xl bg-[var(--card2)] p-3"><div className="text-xs text-[var(--muted)]">Saídas previstas</div><div className="text-lg font-bold mt-1 text-rose-500 money">{brl(forecast.totalOut)}</div></div>
+          </div>
+          <div className="mt-3 space-y-2">
+            {forecast.events.slice(0,4).map((e,i)=><div key={i} className="flex items-center justify-between gap-2 text-xs"><span className="truncate text-[var(--ink2)]">{new Date(e.date).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} • {e.label}</span><span className={`money font-medium whitespace-nowrap ${e.amount>=0?"text-emerald-500":"text-rose-500"}`}>{e.amount>=0?"+ ":""}{brl(e.amount)}</span></div>)}
+            {forecast.events.length===0 && <div className="text-xs text-[var(--muted)] py-3">Nenhum evento previsto.</div>}
+          </div>
+        </div>
+        <div className="card p-5">
+          <div className="flex items-center justify-between mb-4 gap-2">
+            <div className="flex items-center gap-2"><div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center"><Layers size={18}/></div><div><h2 className="font-semibold text-[var(--ink)]">Atalhos</h2><p className="text-xs text-[var(--muted)]">Tudo local, sem nuvem</p></div></div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            {[["Ctrl+K","Busca global","/"],["N","Nova transação","/transactions"],["/","Central de comando","#command"],["Faturas","Fechar ciclos","/cards"],["Parcelas","Quitar antecipado","/installments"],["Projeção","Próximos 30 dias","/projection"],["Carteira","BTC + B3","/investments"],["Regras","Categorização","/categories"]].map(([k,label,href])=><Link key={k} href={href} className="rounded-xl bg-[var(--card2)] hover:bg-[var(--accent-soft)] px-3 py-2.5 transition flex flex-col gap-0.5"><span className="text-xs font-semibold text-[#8aa30d] dark:text-[#D7F120]">{k}</span><span className="text-xs text-[var(--ink2)] truncate">{label}</span></Link>)}
           </div>
         </div>
       </div>

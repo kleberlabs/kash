@@ -9,7 +9,7 @@ function norm(s:string){ return s.toLowerCase().normalize("NFD").replace(/[\u030
 
 export function isQuestion(phrase: string) {
   const n = norm(phrase.trim());
-  return /^(quanto|qual|quais|como|onde|resumo|saldo|mostre|me mostre|o que|vence|tenho|gastei|ganhei|sobrou|falta)\b/.test(n) || n.includes("?") || n.startsWith("listar");
+  return /^(quanto|qual|quais|como|onde|resumo|saldo|mostre|me mostre|o que|vence|tenho|gastei|ganhei|sobrou|falta|quando|previsao|previsão|fatura|patrimonio|patrimônio|investimento|reserva)\b/.test(n) || n.includes("?") || n.startsWith("listar");
 }
 
 export function answerQuestion(phrase: string, ctx: {
@@ -17,10 +17,41 @@ export function answerQuestion(phrase: string, ctx: {
   income: number; expense: number; net: number;
   accounts: Account[]; transactions: Tx[]; byCategory: {name:string;value:number}[];
   recurring: Recurring[]; budgetRows: BudgetRow[]; totalBalance: number;
+  cards?: { name: string; toPay: number; dueText: string; openSpent: number; closedSpent: number }[];
+  forecast?: { endBalance: number; minBalance: number; totalIn: number; totalOut: number; horizonDays: number; events: { date: Date; label: string; amount: number }[] };
+  investments?: { current: number; invested: number; result: number; wealth: number };
+  reserveMonths?: number;
 }): string {
   const n = norm(phrase);
   const thisMonth = monthKey(new Date());
   const monthRef = ctx.month === thisMonth ? "este mês" : `em ${ctx.month}`;
+
+  // fatura / cartão
+  if ((n.includes("fatura") || n.includes("cartao") || n.includes("cartão")) && ctx.cards) {
+    if (ctx.cards.length === 0) return "Nenhum cartão de crédito cadastrado com ciclo definido.";
+    const named = ctx.cards.find(c => n.includes(norm(c.name)));
+    const list = named ? [named] : ctx.cards;
+    return `Faturas:\n${list.map(c => `- ${c.name}: a pagar ${brl(c.toPay)} (aberta ${brl(c.openSpent)}, fechada ${brl(c.closedSpent)}, ${c.dueText})`).join("\n")}`;
+  }
+
+  // investimentos / patrimônio
+  if (n.includes("investimento") || n.includes("carteira") || n.includes("btc") || n.includes("acao") || n.includes("ação") || n.includes("patrimonio") || n.includes("patrimônio")) {
+    if (!ctx.investments) return "Sem dados de investimentos.";
+    if (n.includes("patrimonio") || n.includes("patrimônio")) return `Patrimônio total (contas + investimentos): ${brl(ctx.investments.wealth)}. Investimentos: ${brl(ctx.investments.current)}; contas: ${brl(ctx.totalBalance)}.`;
+    return `Investimentos: valor atual ${brl(ctx.investments.current)}, custo ${brl(ctx.investments.invested)}, resultado ${ctx.investments.result >= 0 ? "+" : ""}${brl(ctx.investments.result)}.`;
+  }
+
+  // reserva de emergência
+  if (n.includes("reserva")) {
+    return ctx.reserveMonths !== undefined ? `Sua reserva de emergência cobre aproximadamente ${ctx.reserveMonths.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} meses de despesas médias.` : "Cadastre uma meta de reserva de emergência para acompanhar.";
+  }
+
+  // projeção / próximos dias / o que vem
+  if ((n.includes("proximos") || n.includes("próximos") || n.includes("previsao") || n.includes("previsão") || n.includes("vai sobrar") || n.includes("vencer")) && ctx.forecast) {
+    const f = ctx.forecast;
+    const top = f.events.slice(0, 6).map(e => `- ${new Date(e.date).toLocaleDateString("pt-BR")}: ${e.label} (${e.amount >= 0 ? "+" : ""}${brl(e.amount)})`).join("\n");
+    return `Projeção dos próximos ${f.horizonDays} dias: entradas ${brl(f.totalIn)}, saídas ${brl(f.totalOut)}, saldo previsto ${brl(f.endBalance)} (menor ponto ${brl(f.minBalance)}).\n${top || "Nenhum evento previsto."}`;
+  }
 
   // saldo
   if (n.includes("saldo")) {
@@ -71,10 +102,10 @@ export function answerQuestion(phrase: string, ctx: {
   // resumo
   if (n.includes("resumo") || n.includes("como estou") || n.includes("visao") || n.includes("visão")) {
     const top = ctx.byCategory.slice(0,3).map(c=>`${c.name} ${brl(c.value)}`).join(", ");
-    return `Resumo ${monthRef}: receitas ${brl(ctx.income)}, despesas ${brl(ctx.expense)}, resultado ${brl(ctx.net)}. Saldo total nas contas: ${brl(ctx.totalBalance)}.${top?` Top gastos: ${top}.`: ""}`;
+    return `Resumo ${monthRef}: receitas ${brl(ctx.income)}, despesas ${brl(ctx.expense)}, resultado ${brl(ctx.net)}. Saldo total nas contas: ${brl(ctx.totalBalance)}.${ctx.investments?` Investimentos: ${brl(ctx.investments.current)}.`: ""}${top?` Top gastos: ${top}.`: ""}`;
   }
 
   // fallback
   const top = ctx.byCategory.slice(0,3).map(c=>`${c.name} (${brl(c.value)})`).join(", ");
-  return `Posso responder sobre saldo, gastos (ex.: "quanto gastei com mercado"), receitas, orçamento, recorrentes/contas a vencer e resumo do mês.\nResumo rápido ${monthRef}: receitas ${brl(ctx.income)}, despesas ${brl(ctx.expense)}, resultado ${brl(ctx.net)}.${top?` Top gastos: ${top}.`: ""}`;
+  return `Posso responder sobre saldo, gastos (ex.: "quanto gastei com mercado"), receitas, orçamento, faturas, projeção de 30 dias, investimentos, recorrentes/contas a vencer e resumo do mês.\nResumo rápido ${monthRef}: receitas ${brl(ctx.income)}, despesas ${brl(ctx.expense)}, resultado ${brl(ctx.net)}.${top?` Top gastos: ${top}.`: ""}`;
 }

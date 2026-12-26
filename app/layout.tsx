@@ -7,6 +7,8 @@ const font = DM_Sans({ subsets: ["latin"], variable: "--font-sans", weight: ["40
 export const metadata: Metadata = {
   title: "Kash — Finanças pessoais",
   description: "Controle financeiro local-first para Linux",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Kash", statusBarStyle: "black-translucent" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -4,7 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { brl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import { AccountAvatar } from "@/components/AccountAvatar";
+import { AccountAvatar, AccountLogo } from "@/components/AccountAvatar";
 import { BANKS } from "@/lib/banks";
 
 async function saveAccount(formData: FormData) {
@@ -17,13 +17,17 @@ async function saveAccount(formData: FormData) {
   const bank = BANKS.find(b=>b.key===icon);
   const color = bank ? bank.color : String(formData.get("color")||"#6b7a74");
   const initialBalance = Number(String(formData.get("initialBalance")||"0").replace(",","."));
-  const data = { name, type, icon, color, initialBalance, householdId: hh.id };
+  const closingDayRaw = String(formData.get("closingDay")||"");
+  const dueDayRaw = String(formData.get("dueDay")||"");
+  const closingDay = closingDayRaw ? Math.min(28, Math.max(1, Number(closingDayRaw))) : null;
+  const dueDay = dueDayRaw ? Math.min(28, Math.max(1, Number(dueDayRaw))) : null;
+  const data = { name, type, icon, color, initialBalance, closingDay, dueDay, householdId: hh.id };
   if (id) {
-    await prisma.account.updateMany({ where: { id, householdId: hh.id }, data: { name, type, icon, color, initialBalance } });
+    await prisma.account.updateMany({ where: { id, householdId: hh.id }, data: { name, type, icon, color, initialBalance, closingDay, dueDay } });
   } else {
     await prisma.account.create({ data });
   }
-  revalidatePath("/accounts"); revalidatePath("/dashboard"); revalidatePath("/transactions");
+  revalidatePath("/accounts"); revalidatePath("/dashboard"); revalidatePath("/transactions"); revalidatePath("/cards");
 }
 
 async function deleteAccount(formData: FormData) {
@@ -67,6 +71,28 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
         </div>
       </div>
 
+      {balances.some(a=>a.type==="CREDIT_CARD") && (
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-3"><h2 className="font-semibold text-[var(--ink)]">Meus cartões</h2><a href="/cards" className="text-sm text-[#8aa30d] dark:text-[#D7F120] hover:underline font-medium">Ver faturas →</a></div>
+          <div className="flex gap-4 overflow-x-auto pb-2">
+            {balances.filter(a=>a.type==="CREDIT_CARD").map(a => (
+              <div key={a.id} className="relative w-[280px] shrink-0 rounded-2xl p-5 text-white shadow-soft overflow-hidden" style={{background:`linear-gradient(135deg, ${a.color || "#6b7a74"}, #141816)`}}>
+                <div className="absolute -right-8 -bottom-10 w-32 h-32 rounded-full bg-white/10" />
+                <div className="relative flex items-center justify-between">
+                  <AccountLogo icon={a.icon} name={a.name} size="md" />
+                  <span className="text-[10px] uppercase tracking-widest opacity-70">Cartão</span>
+                </div>
+                <div className="relative mt-8 text-lg font-semibold truncate">{a.name}</div>
+                <div className="relative mt-4 flex items-end justify-between">
+                  <div><div className="text-[10px] uppercase opacity-70">Saldo / fatura em aberto</div><div className={`text-xl font-bold money ${a.balance<0?"text-rose-200":""}`}>{brl(a.balance)}</div></div>
+                  <span className="text-[11px] opacity-75">{(a as any).closingDay ? `fecha ${(a as any).closingDay}` : "ciclo não definido"}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-[420px_minmax(0,1fr)] gap-6">
         <div className="card p-5 h-fit">
           <div className="flex items-center gap-2 mb-4">
@@ -93,6 +119,10 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label">Saldo inicial (R$)</label><input name="initialBalance" type="number" step="0.01" className="input" defaultValue={editing?.initialBalance ?? 0} /></div>
               <div><label className="label">Cor (se "Outro")</label><input name="color" type="color" className="input h-[42px] py-1" defaultValue={editing?.color || "#6b7a74"} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className="label">Fecha fatura dia (cartão)</label><input name="closingDay" type="number" min="1" max="28" className="input" defaultValue={(editing as any)?.closingDay ?? ""} placeholder="ex.: 10" /></div>
+              <div><label className="label">Vence fatura dia (cartão)</label><input name="dueDay" type="number" min="1" max="28" className="input" defaultValue={(editing as any)?.dueDay ?? ""} placeholder="ex.: 20" /></div>
             </div>
             <div className="flex gap-2">
               <button className="btn-primary flex-1 justify-center" type="submit">{editing ? "Salvar alterações" : "Salvar conta"}</button>

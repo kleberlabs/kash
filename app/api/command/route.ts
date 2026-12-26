@@ -3,7 +3,11 @@ import { getCurrentUser, getHouseholdForUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { parseQuickPhrase } from "@/lib/quickAdd";
 import { isQuestion, answerQuestion } from "@/lib/command";
+import { findRuleMatch } from "@/lib/categorize";
+import { summarizeCards, dueLabel } from "@/lib/cards";
+import { buildForecast } from "@/lib/forecast";
 import { monthKey, brl } from "@/lib/format";
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 
 export async function POST(req: Request) {
@@ -16,12 +20,16 @@ export async function POST(req: Request) {
   const month = String(body.month || monthKey(new Date()));
   if (!phrase) return NextResponse.json({ ok:false, error:"Digite um comando." });
 
-  const [categories, accounts, allTx, budgets, recurring] = await Promise.all([
+  const [categories, accounts, allTx, budgets, recurring, rules, assets, autoPlans, goals] = await Promise.all([
     prisma.category.findMany({ where: { householdId: hh.id }, select: { id: true, name: true, type: true } }),
-    prisma.account.findMany({ where: { householdId: hh.id, isActive: true }, select: { id: true, name: true, type: true, initialBalance: true } }),
+    prisma.account.findMany({ where: { householdId: hh.id, isActive: true }, select: { id: true, name: true, type: true, initialBalance: true, closingDay: true, dueDay: true } }),
     prisma.transaction.findMany({ where: { householdId: hh.id }, include: { category: true, account: true } }),
     prisma.budget.findMany({ where: { householdId: hh.id, month }, include: { category: true } }),
     prisma.recurringRule.findMany({ where: { householdId: hh.id, active: true } }),
+    prisma.categoryRule.findMany({ where: { householdId: hh.id } }),
+    prisma.investmentAsset.findMany({ where: { householdId: hh.id } }),
+    prisma.investmentAutoPlan.findMany({ where: { householdId: hh.id, active: true }, include: { asset: true } }),
+    prisma.goal.findMany({ where: { householdId: hh.id } }),
   ]);
 
   const balances = accounts.map(a => {
@@ -47,55 +55,83 @@ export async function POST(req: Request) {
     const spent = monthTx.filter(t=>t.type==="EXPENSE" && t.categoryId===b.categoryId).reduce((s,t)=>s+t.amount,0);
     return { name: b.category.name, limit: b.limit, spent, pct: b.limit>0 ? (spent/b.limit)*100 : 0 };
   });
+  const cards = summarizeCards(accounts, allTx);
+  const forecast = buildForecast({ accounts, allTx: allTx as any, recurring: recurring as any, autoPlans: autoPlans as any });
+  const currentInvested = assets.reduce((s,a)=>s+a.quantity*a.currentPrice,0);
+  const costInvested = assets.reduce((s,a)=>s+a.quantity*a.avgPrice,0);
+  const totalBalance = balances.reduce((s,a)=>s+a.balance,0);
+  const avgExpense = expense > 0 ? expense : 3000;
+  const reserveGoal = goals.find(g => /reserva/i.test(g.name));
+  const savingsBalance = balances.filter(a => a.type === "SAVINGS").reduce((s,a) => s + a.balance, 0);
+  const reserveMonths = reserveGoal ? reserveGoal.currentAmount / avgExpense : (savingsBalance > 0 ? savingsBalance / avgExpense : undefined);
+
+  const ctx = {
+    month, income, expense, net: income-expense, accounts: balances, transactions: monthTx as any, byCategory,
+    recurring: recurring as any, budgetRows, totalBalance,
+    cards: cards.map(c => ({ name: c.account.name, toPay: c.toPay, openSpent: c.open?.spent || 0, closedSpent: c.closed?.spent || 0, dueText: c.closed ? dueLabel(c.closed.due) : "sem ciclo" })),
+    forecast,
+    investments: { current: currentInvested, invested: costInvested, result: currentInvested - costInvested, wealth: totalBalance + currentInvested },
+    reserveMonths,
+  };
 
   if (isQuestion(phrase)) {
-    const answer = answerQuestion(phrase, { month, income, expense, net: income-expense, accounts: balances, transactions: monthTx as any, byCategory, recurring: recurring as any, budgetRows, totalBalance: balances.reduce((s,a)=>s+a.balance,0) });
-    return NextResponse.json({ ok:true, mode:"answer", answer });
+    return NextResponse.json({ ok:true, mode:"answer", answer: answerQuestion(phrase, ctx) });
   }
 
   const parsed = parseQuickPhrase(phrase, { categories, accounts });
   if (!parsed) {
-    const answer = answerQuestion(phrase, { month, income, expense, net: income-expense, accounts: balances, transactions: monthTx as any, byCategory, recurring: recurring as any, budgetRows, totalBalance: balances.reduce((s,a)=>s+a.balance,0) });
-    return NextResponse.json({ ok:true, mode:"answer", answer });
+    return NextResponse.json({ ok:true, mode:"answer", answer: answerQuestion(phrase, ctx) });
   }
-  const accountId = parsed.accountId || accounts[0]?.id;
+  let accountId = parsed.accountId || accounts.find(a=>a.type==="CHECKING")?.id || accounts[0]?.id;
   if (!accountId) return NextResponse.json({ ok:false, error:"Nenhuma conta cadastrada." });
-  const catName = categories.find(c=>c.id===parsed.categoryId)?.name;
+
+  // pagamento de fatura: "paguei fatura 1200 nubank"
+  const isFaturaPay = /fatura/i.test(parsed.description) || /paguei fatura/i.test(phrase);
+  let transferToId: string | null = null;
+  if (isFaturaPay) {
+    const card = accounts.find(a => a.type === "CREDIT_CARD" && (parsed.description.toLowerCase().includes(a.name.split(" ")[0].toLowerCase()) || !parsed.accountId));
+    const source = accounts.find(a => a.id !== card?.id && a.type !== "CREDIT_CARD");
+    if (card && source) { accountId = source.id; transferToId = card.id; }
+  }
+
+  // categoria aprendida (Sherlock local)
+  const categoryId = parsed.categoryId || findRuleMatch(parsed.description, rules, parsed.type)?.categoryId || null;
+  const catName = categories.find(c=>c.id===categoryId)?.name;
   const accName = accounts.find(a=>a.id===accountId)?.name;
 
-  // installment purchase: "geladeira 1200 em 10x nubank cartao"
-  if ((parsed.installments || 1) > 1 && parsed.type === "EXPENSE") {
+  // compra parcelada
+  if ((parsed.installments || 1) > 1 && parsed.type === "EXPENSE" && !isFaturaPay) {
     const n = parsed.installments || 1;
     const perInstallment = Math.round((parsed.amount / n) * 100) / 100;
-    const createdIds: string[] = [];
+    const groupId = randomUUID();
     for (let i=0;i<n;i++) {
       const d = new Date(parsed.date);
       d.setMonth(d.getMonth()+i);
-      const tx = await prisma.transaction.create({
+      await prisma.transaction.create({
         data: {
           householdId: hh.id, accountId,
-          categoryId: parsed.categoryId || null,
+          categoryId,
           createdById: user.id, paidById: user.id,
           type: "EXPENSE", scope: "PERSONAL", amount: perInstallment,
           description: `${parsed.description} (${i+1}/${n})`,
           date: d, splitMode: "EQUAL",
+          installmentGroupId: groupId, installmentIndex: i + 1, installmentCount: n,
           notes: `Parcelado ${n}x • total ${brl(parsed.amount)}`,
         },
       });
-      createdIds.push(tx.id);
     }
-    revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets");
-    return NextResponse.json({ ok:true, mode:"created", message:`Lançado parcelado: ${parsed.description} • ${n}x de ${brl(perInstallment)} (total ${brl(parsed.amount)})${catName?` • ${catName}`:""}${accName?` • ${accName}`:""}`, count: createdIds.length });
+    revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets"); revalidatePath("/installments"); revalidatePath("/projection");
+    return NextResponse.json({ ok:true, mode:"created", message:`Lançado parcelado: ${parsed.description} • ${n}x de ${brl(perInstallment)} (total ${brl(parsed.amount)})${catName?` • ${catName}`:""}${accName?` • ${accName}`:""}`, count: n });
   }
 
   const tx = await prisma.transaction.create({
     data: {
-      householdId: hh.id, accountId,
-      categoryId: parsed.type === "TRANSFER" ? null : (parsed.categoryId || null),
+      householdId: hh.id, accountId, transferToId: isFaturaPay ? transferToId : null,
+      categoryId: parsed.type === "TRANSFER" || isFaturaPay ? null : categoryId,
       createdById: user.id, paidById: user.id,
-      type: parsed.type, scope: "PERSONAL", amount: parsed.amount, description: parsed.description, date: parsed.date, splitMode: "EQUAL",
+      type: isFaturaPay ? "TRANSFER" : parsed.type, scope: "PERSONAL", amount: parsed.amount, description: parsed.description, date: parsed.date, splitMode: "EQUAL",
     },
   });
-  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets");
-  return NextResponse.json({ ok:true, mode:"created", message:`Lançado: ${parsed.description} • ${brl(parsed.amount)}${catName?` • ${catName}`:""}${accName?` • ${accName}`:""}`, txId: tx.id });
+  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets"); revalidatePath("/cards"); revalidatePath("/projection");
+  return NextResponse.json({ ok:true, mode:"created", message:`Lançado: ${parsed.description} • ${brl(parsed.amount)}${isFaturaPay ? ` • fatura paga` : ""}${catName?` • ${catName}`:""}${accName?` • ${accName}`:""}`, txId: tx.id });
 }

@@ -7,3 +7,7 @@ prisma/dev.db
 prisma/*.db
 backups/*.db
 .DS_Store
+
+data/attachments/
+data/
+tsconfig.tsbuildinfo

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
-
-type Row = { data: string; tipo: string; descricao: string; valor: string; conta: string; categoria: string; duplicada?: boolean };
+import { parseStatement, type ImportRow as Row } from "@/lib/importParse";
 
 export default function ImportCsvClient() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -9,40 +8,7 @@ export default function ImportCsvClient() {
   const [loading, setLoading] = useState(false);
 
   function parse(text: string): Row[] {
-    if (text.includes("<OFX")) {
-      const blocks = text.match(/<STMTTRN>[\s\S]*?<\/STMTTRN>/gi) || [];
-      return blocks.map(b => {
-        const tag = (name: string) => (b.match(new RegExp(`<${name}>([^<]*)`, "i"))?.[1] || "").trim();
-        const amt = Number(tag("TRNAMT").replace(",", "."));
-        const d = tag("DTPOSTED");
-        const iso = /^\d{8}/.test(d) ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d;
-        return {
-          data: iso,
-          tipo: amt < 0 ? "EXPENSE" : "INCOME",
-          descricao: tag("MEMO") || tag("NAME") || "Importado OFX",
-          valor: String(Math.abs(amt)),
-          conta: "",
-          categoria: "",
-        };
-      }).filter(r => r.data && Number(r.valor) > 0);
-    }
-    const lines = text.replace(/\r/g, "").split("\n").filter(l => l.trim());
-    if (lines.length < 2) return [];
-    const sep = lines[0].includes(";") ? ";" : ",";
-    const headers = lines[0].split(sep).map(h => h.trim().toLowerCase().replace(/"/g,""));
-    return lines.slice(1).map(line => {
-      const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g,""));
-      const row: any = {};
-      headers.forEach((h,i)=>row[h]=cols[i] ?? "");
-      return {
-        data: row.data || row.date || "",
-        tipo: row.tipo || row.type || "EXPENSE",
-        descricao: row.descricao || row.description || row["histórico"] || row.historico || "Importado",
-        valor: String(row.valor || row.amount || "0"),
-        conta: row.conta || row.account || "",
-        categoria: row.categoria || row.category || "",
-      };
-    }).filter(r => Number(String(r.valor).replace(/\./g,"").replace(",",".")) > 0);
+    return parseStatement(text);
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {

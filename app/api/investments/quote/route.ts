@@ -1,17 +1,25 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser, getHouseholdForUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { fetchQuotes } from "@/lib/quotes";
+import { revalidatePath } from "next/cache";
 
-export async function GET() {
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(()=>ctrl.abort(), 5000);
-    const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl", { signal: ctrl.signal, cache: "no-store" });
-    clearTimeout(t);
-    if (!res.ok) throw new Error("quote failed");
-    const json = await res.json();
-    const brl = Number(json?.bitcoin?.brl);
-    if (!brl || brl <= 0) throw new Error("invalid quote");
-    return NextResponse.json({ ok:true, price: brl });
-  } catch {
-    return NextResponse.json({ ok:false, error:"Não foi possível consultar o preço do BTC agora (sem internet ou API indisponível)." }, { status: 502 });
+export async function GET(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return new NextResponse("Unauthorized", { status: 401 });
+  const hh = await getHouseholdForUser(user.id);
+  if (!hh) return new NextResponse("No household", { status: 400 });
+  const assets = await prisma.investmentAsset.findMany({ where: { householdId: hh.id }, select: { ticker: true, kind: true } });
+  const { quotes, failed, at } = await fetchQuotes(assets);
+
+  const save = new URL(req.url).searchParams.get("save") === "1";
+  let updated = 0;
+  if (save) {
+    for (const [ticker, q] of Object.entries(quotes)) {
+      const r = await prisma.investmentAsset.updateMany({ where: { householdId: hh.id, ticker }, data: { currentPrice: q.price } });
+      updated += r.count;
+    }
+    if (updated > 0) revalidatePath("/investments");
   }
+  return NextResponse.json({ ok: true, quotes, failed, updated, at });
 }

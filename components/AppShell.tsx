@@ -1,6 +1,9 @@
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { BrandMark } from "./BrandMark";
+import { CommandPalette } from "./CommandPalette";
+import { IdleLock } from "./IdleLock";
+import { PwaRegister } from "./PwaRegister";
 
 export function AppShell({ userName, children }: { userName: string; children: React.ReactNode }) {
   return (
@@ -16,6 +19,9 @@ export function AppShell({ userName, children }: { userName: string; children: R
         <div className="text-xs text-[var(--muted)]">local-first</div>
       </div>
       <Sidebar userName={userName} />
+      <CommandPalette />
+      <IdleLock />
+      <PwaRegister />
       <main className="flex-1 min-w-0 pb-24 md:pb-0">
         <div className="p-4 md:p-8 max-w-[1600px] mx-auto">{children}</div>
       </main>

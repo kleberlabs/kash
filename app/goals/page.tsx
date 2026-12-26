@@ -39,9 +39,30 @@ async function deleteGoal(formData: FormData) {
 
 export default async function GoalsPage() {
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id); if (!hh) return <div className="p-8">Rode o seed.</div>;
-  const goals = await prisma.goal.findMany({ where: { householdId: hh.id }, orderBy: { createdAt: "desc" } });
+  const [goals, txs, savings] = await Promise.all([
+    prisma.goal.findMany({ where: { householdId: hh.id }, orderBy: { createdAt: "desc" } }),
+    prisma.transaction.findMany({ where: { householdId: hh.id } }),
+    prisma.account.findMany({ where: { householdId: hh.id, type: "SAVINGS" } }),
+  ]);
   const totalTarget = goals.reduce((s,g)=>s+g.targetAmount,0);
   const totalSaved = goals.reduce((s,g)=>s+g.currentAmount,0);
+  const now = new Date();
+  const last3 = [0,1,2].map(i => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  const monthlyExpenses = last3.map(d => txs.filter(t => t.type === "EXPENSE" && t.date >= d && t.date < new Date(d.getFullYear(), d.getMonth()+1, 1)).reduce((s,t)=>s+t.amount,0));
+  const avgExpense = monthlyExpenses.filter(x=>x>0).reduce((a,b)=>a+b,0) / (monthlyExpenses.filter(x=>x>0).length || 1) || 1;
+  const savingsBalance = savings.reduce((s,a) => {
+    let bal = a.initialBalance;
+    for (const t of txs) {
+      if (t.accountId === a.id) { if (t.type === "INCOME") bal += t.amount; if (t.type === "EXPENSE" || t.type === "TRANSFER") bal -= t.amount; }
+      if (t.transferToId === a.id && t.type === "TRANSFER") bal += t.amount;
+    }
+    return s + bal;
+  }, 0);
+  const reserveGoal = goals.find(g => /reserva/i.test(g.name));
+  const reserveAmount = reserveGoal ? reserveGoal.currentAmount : Math.max(0, savingsBalance);
+  const reserveTarget = reserveGoal ? reserveGoal.targetAmount : avgExpense * 6;
+  const reserveMonths = reserveAmount / avgExpense;
+  const targetMonths = reserveTarget / avgExpense;
 
   return (
     <AppShell userName={user.name}>
@@ -56,6 +77,12 @@ export default async function GoalsPage() {
           <div className="text-2xl font-bold mt-1 text-[#8aa30d] dark:text-[#D7F120] money">{brl(totalSaved)}</div>
           <div className="text-xs text-[var(--muted)] mt-1">de <span className="money">{brl(totalTarget)}</span> em metas</div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Reserva de emergência</div><div className="text-2xl font-bold mt-2 text-[#8aa30d] dark:text-[#D7F120] money">{brl(reserveAmount)}</div><div className="text-xs text-[var(--muted)] mt-1">Meta sugerida: {brl(reserveTarget)} ({targetMonths.toLocaleString("pt-BR",{maximumFractionDigits:0})} meses)</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Meses de despesas cobertos</div><div className="text-2xl font-bold mt-2 money">{reserveMonths.toLocaleString("pt-BR",{maximumFractionDigits:1})} meses</div><div className="text-xs text-[var(--muted)] mt-1">Despesa média recente: <span className="money">{brl(avgExpense)}</span>/mês</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Aporte mensal para a meta</div><div className="text-2xl font-bold mt-2 money">{brl(Math.max(reserveTarget - reserveAmount, 0) / 12)}</div><div className="text-xs text-[var(--muted)] mt-1">Em 12 meses • poupança: <span className="money">{brl(savingsBalance)}</span></div></div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
@@ -107,7 +134,7 @@ export default async function GoalsPage() {
                   <div className={`h-full rounded-full ${done?"bg-emerald-500/100":"bg-[var(--accent-soft)]0"}`} style={{width:`${pct}%`}} />
                 </div>
                 <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
-                  <span className="text-sm text-[var(--muted)]">{pct.toFixed(0)}% • {done ? "meta atingida" : <>faltam <span className="money">{brl(remaining)}</span></>}</span>
+                  <span className="text-sm text-[var(--muted)]">{pct.toFixed(0)}% • {done ? "meta atingida" : <>faltam <span className="money">{brl(remaining)}</span>{g.deadline ? (() => { const months = Math.max(1, Math.ceil((new Date(g.deadline).getTime() - Date.now()) / (1000*3600*24*30))); return <> • <span className="money">{brl(remaining/months)}</span>/mês até o prazo</>; })() : " • sugerido: " + brl(remaining/12) + "/mês"}</>}</span>
                   {!done && (
                     <form action={addToGoal} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={g.id} />

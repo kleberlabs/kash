@@ -2,6 +2,7 @@ import { requireUser, getHouseholdForUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import ImportCsvClient from "@/components/ImportCsvClient";
+import { DownloadsImport } from "@/components/DownloadsImport";
 
 export default async function ImportPage() {
   const user = await requireUser();
@@ -20,6 +21,7 @@ export default async function ImportPage() {
           <h2 className="font-semibold mb-3">Importar CSV ou OFX (com prévia)</h2>
           <p className="text-sm text-[var(--muted)] mb-4">CSV: <code>data;tipo;descricao;valor;conta;categoria</code> (<code>;</code> ou <code>,</code>). OFX/QFX: exporte o extrato do banco e selecione o arquivo — o sistema lê data, descrição e valor, marca possíveis duplicadas e permite revisar antes de confirmar.</p>
           <ImportCsvClient />
+          <DownloadsImport />
         </div>
         <div className="card p-5">
           <h2 className="font-semibold mb-3">Exportar / Backup</h2>

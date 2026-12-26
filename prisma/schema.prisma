@@ -45,9 +45,13 @@ model Household {
   transactions Transaction[]
   budgets      Budget[]
   recurring    RecurringRule[]
+  categoryRules CategoryRule[]
   goals        Goal[]
   investments  InvestmentAsset[]
   investmentMovements InvestmentMovement[]
+  attachments  Attachment[]
+  investmentAutoPlans InvestmentAutoPlan[]
+  investmentSnapshots InvestmentSnapshot[]
 }
 
 model HouseholdMember {
@@ -71,6 +75,8 @@ model Account {
   initialBalance Float     @default(0)
   color          String    @default("#D7F120")
   icon           String    @default("wallet") // brand key or generic icon
+  closingDay     Int?      // dia de fechamento da fatura (cartão)
+  dueDay         Int?      // dia de vencimento da fatura (cartão)
   isActive       Boolean   @default(true)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -96,6 +102,7 @@ model Category {
   transactions Transaction[]
   budgets      Budget[]
   recurring    RecurringRule[]
+  categoryRules CategoryRule[]
 }
 
 model Transaction {
@@ -117,6 +124,9 @@ model Transaction {
   splitMode       String   @default("EQUAL") // EQUAL | PERCENT | AMOUNT | FULL_PAYER | FULL_OTHER
   isReconciled    Boolean  @default(false)
   recurringRuleId String?
+  installmentGroupId String?
+  installmentIndex   Int?
+  installmentCount   Int?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -128,10 +138,12 @@ model Transaction {
   paidBy      User?             @relation("PaidBy", fields: [paidById], references: [id])
   splits      TransactionSplit[]
   recurringRule RecurringRule?  @relation(fields: [recurringRuleId], references: [id])
+  attachments Attachment[]
 
   @@index([householdId, date])
   @@index([accountId])
   @@index([categoryId])
+  @@index([installmentGroupId])
 }
 
 model TransactionSplit {
@@ -209,6 +221,8 @@ model InvestmentAsset {
 
   household  Household            @relation(fields: [householdId], references: [id], onDelete: Cascade)
   movements  InvestmentMovement[]
+  autoPlans  InvestmentAutoPlan[]
+  targetPct  Float?
   @@unique([householdId, ticker])
 }
 
@@ -228,3 +242,57 @@ model InvestmentMovement {
   asset     InvestmentAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
 }
 
+
+model Attachment {
+  id            String   @id @default(cuid())
+  householdId   String
+  transactionId String
+  filename      String
+  storedName    String
+  mime          String
+  size          Int
+  createdAt     DateTime @default(now())
+
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transaction Transaction  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+}
+
+model CategoryRule {
+  id          String   @id @default(cuid())
+  householdId String
+  keyword     String
+  categoryId  String
+  type        String   @default("EXPENSE")
+  hits        Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@unique([householdId, keyword, type])
+}
+
+model InvestmentAutoPlan {
+  id          String   @id @default(cuid())
+  householdId String
+  assetId     String
+  amount      Float
+  dayOfMonth  Int      @default(5)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  household Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  asset     InvestmentAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+model InvestmentSnapshot {
+  id            String   @id @default(cuid())
+  householdId   String
+  date          DateTime
+  totalValue    Float
+  totalInvested Float
+  cdiAccum      Float    @default(0)
+  createdAt     DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  @@unique([householdId, date])
+}

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { hashPassword } from "@/lib/auth";
 import { makeBackup, getDbPath } from "@/lib/backup";
 import { RestoreBackup } from "@/components/RestoreBackup";
+import { IdleSettings } from "@/components/IdleSettings";
 import fs from "fs";
 
 async function updatePassword(formData: FormData) {
@@ -54,6 +55,7 @@ export default async function SettingsPage() {
             <button className="btn-primary" type="submit">Atualizar senha</button>
           </form>
           <p className="text-xs text-[var(--muted)] mt-4">MVP: criação de usuários pelo seed/DB. Próxima fase: convite/gestão na tela.</p>
+          <IdleSettings />
         </div>
 
         <div className="card p-5 xl:col-span-2">
@@ -81,6 +83,20 @@ export default async function SettingsPage() {
             </div>
           )}
           <p className="text-xs text-[var(--muted)] mt-4">Dica (Carteirada/Finora): faça backup antes de importar lote grande. Para restaurar, feche o app e substitua o <code>dev.db</code> pelo backup.</p>
+        </div>
+
+        <div className="card p-5 xl:col-span-2">
+          <h2 className="font-semibold mb-3">Acesso fora de casa (PWA + Tailscale)</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-[var(--ink2)]">
+            <div className="rounded-xl bg-[var(--card2)] p-4">
+              <div className="font-medium mb-1">Instalar no celular / desktop</div>
+              <p className="text-xs text-[var(--muted)]">No Chrome/Chromium: <em>Instalar aplicativo</em> no menu do endereço. O Kash abre em tela cheia (PWA) e guarda apenas ícones/estáticos em cache — nenhum dado financeiro é cached offline.</p>
+            </div>
+            <div className="rounded-xl bg-[var(--card2)] p-4">
+              <div className="font-medium mb-1">Tailscale (sem exponer à internet)</div>
+              <p className="text-xs text-[var(--muted)]">Instale Tailscale no PC e no Poco F7, entre na mesma tailnet e abra <code>http://&lt;nome-do-pc&gt;:3000</code>. Sem portas abertas, sem HTTPS público e sem nuvem de terceiros.</p>
+            </div>
+          </div>
         </div>
       </div>
     </AppShell>

@@ -34,7 +34,7 @@ export function QuickAddBar({ month }: { month?: string }) {
   }
 
   return (
-    <div className="card p-4 md:p-5">
+    <div id="command" className="card p-4 md:p-5">
       <div className="flex items-center gap-2 mb-3">
         <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{background:"var(--accent-soft)", color:"#8aa30d"}}><Sparkles size={16} /></div>
         <div>
