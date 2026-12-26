@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kash — Finanças pessoais e de casal",
+  title: "Kash — Finanças pessoais",
   description: "Controle financeiro local-first para Linux",
 };
 

@@ -3,7 +3,6 @@ import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { brl, monthKey } from "@/lib/format";
 import { revalidatePath } from "next/cache";
-import { calcSplits } from "@/lib/couple";
 
 async function createRecurring(formData: FormData) {
   "use server";
@@ -13,7 +12,7 @@ async function createRecurring(formData: FormData) {
     accountId: String(formData.get("accountId")),
     categoryId: String(formData.get("categoryId")||"") || null,
     type: String(formData.get("type")||"EXPENSE"),
-    scope: String(formData.get("scope")||"SHARED"),
+    scope: "PERSONAL",
     amount: Number(String(formData.get("amount")||"0").replace(",", ".")),
     description: String(formData.get("description")||"Recorrente"),
     dayOfMonth: Math.min(28, Math.max(1, Number(formData.get("dayOfMonth")||1))),
@@ -44,21 +43,16 @@ async function generateMonth(formData: FormData) {
   const [y, m] = month.split("-").map(Number);
   const start = new Date(y, m-1, 1); const end = new Date(y, m, 0, 23,59,59);
   const rules = await prisma.recurringRule.findMany({ where: { householdId: hh.id, active: true } });
-  const members = await prisma.householdMember.findMany({ where: { householdId: hh.id } });
   for (const r of rules) {
     const existing = await prisma.transaction.findFirst({ where: { householdId: hh.id, recurringRuleId: r.id, date: { gte: start, lte: end } } });
     if (existing) continue;
     const date = new Date(y, m-1, Math.min(r.dayOfMonth, 28), 12, 0, 0);
-    const tx = await prisma.transaction.create({ data: {
+    await prisma.transaction.create({ data: {
       householdId: hh.id, accountId: r.accountId, categoryId: r.categoryId, createdById: user.id, paidById: user.id,
-      type: r.type, scope: r.scope, amount: r.amount, description: r.description, date, splitMode: "EQUAL", recurringRuleId: r.id,
+      type: r.type, scope: "PERSONAL", amount: r.amount, description: r.description, date, splitMode: "EQUAL", recurringRuleId: r.id,
     }});
-    if (r.type === "EXPENSE" && r.scope === "SHARED") {
-      const splits = calcSplits({ mode: "EQUAL", amount: r.amount, paidById: user.id, memberIds: members.map(x=>x.userId) });
-      await prisma.transactionSplit.createMany({ data: splits.map(s => ({ transactionId: tx.id, userId: s.userId, amount: s.amount, percent: (s as any).percent ?? null })) });
-    }
   }
-  revalidatePath("/recurring"); revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/couple");
+  revalidatePath("/recurring"); revalidatePath("/transactions"); revalidatePath("/dashboard");
 }
 
 export default async function RecurringPage({ searchParams }: { searchParams: { month?: string } }) {
@@ -96,10 +90,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
               <div><label className="label">Tipo</label><select name="type" className="input"><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option></select></div>
               <div><label className="label">Dia do mês</label><input name="dayOfMonth" type="number" min="1" max="28" defaultValue="1" className="input" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Valor</label><input name="amount" type="number" step="0.01" className="input" required /></div>
-              <div><label className="label">Escopo</label><select name="scope" className="input"><option value="SHARED">Casa</option><option value="PERSONAL">Pessoal</option></select></div>
-            </div>
+            <div><label className="label">Valor</label><input name="amount" type="number" step="0.01" className="input" required /></div>
             <div><label className="label">Conta</label><select name="accountId" className="input">{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
             <div><label className="label">Categoria</label><select name="categoryId" className="input"><option value="">Sem</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             <button className="btn-primary w-full justify-center" type="submit">Salvar recorrência</button>
@@ -107,14 +98,13 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
           <p className="text-xs text-stone-400 mt-3">“Gerar lançamentos do mês” cria as transações deste mês (pula as que já foram geradas por esta regra).</p>
         </div>
         <div className="card p-5 xl:col-span-2 overflow-auto">
-          <table className="table"><thead><tr><th>Dia</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th>Escopo</th><th className="text-right">Valor</th><th></th></tr></thead>
+          <table className="table"><thead><tr><th>Dia</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th className="text-right">Valor</th><th></th></tr></thead>
             <tbody>{rules.map(r=>(
               <tr key={r.id} className={!r.active?"opacity-50":""}>
                 <td>{r.dayOfMonth}</td>
                 <td>{r.description} {!r.active && <span className="text-xs text-stone-400">(pausada)</span>}</td>
                 <td>{r.account.name}</td>
                 <td>{r.category?.name||"—"}</td>
-                <td>{r.scope==="SHARED"?"Casa":"Pessoal"}</td>
                 <td className={`text-right font-medium ${r.type==="INCOME"?"text-emerald-700":"text-rose-700"}`}>{r.type==="INCOME"?"+":"-"}{brl(r.amount)}</td>
                 <td className="text-right whitespace-nowrap">
                   <form action={toggleRecurring} className="inline mr-2"><input type="hidden" name="id" value={r.id}/><input type="hidden" name="active" value={String(r.active)}/><button className="text-xs text-stone-500 hover:underline">{r.active?"Pausar":"Ativar"}</button></form>
@@ -122,7 +112,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
                 </td>
               </tr>
             ))}
-            {rules.length===0 && <tr><td colSpan={7} className="py-8 text-center text-stone-400">Nenhuma recorrência cadastrada.</td></tr>}</tbody>
+            {rules.length===0 && <tr><td colSpan={6} className="py-8 text-center text-stone-400">Nenhuma recorrência cadastrada.</td></tr>}</tbody>
           </table>
         </div>
       </div>

@@ -2,7 +2,6 @@ import { requireUser, getHouseholdForUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { revalidatePath } from "next/cache";
-import { calcSplits } from "@/lib/couple";
 
 function parseCsv(text: string) {
   const lines = text.replace(/\r/g, "").split("\n").filter(l => l.trim());
@@ -28,7 +27,6 @@ async function importCsv(formData: FormData) {
   const rows = parseCsv(text);
   const accounts = await prisma.account.findMany({ where: { householdId: hh.id } });
   const categories = await prisma.category.findMany({ where: { householdId: hh.id } });
-  const members = await prisma.householdMember.findMany({ where: { householdId: hh.id }, include: { user: true } });
   for (const r of rows) {
     const amount = Math.abs(Number(String(r.valor || r.amount || "0").replace(/\./g,"").replace(",",".")));
     if (!amount) continue;
@@ -38,16 +36,9 @@ async function importCsv(formData: FormData) {
     const date = new Date(String(r.data || r.date || new Date().toISOString().slice(0,10)));
     const account = accounts.find(a => a.name.toLowerCase() === String(r.conta||r.account||"").toLowerCase()) || accounts[0];
     const category = categories.find(c => c.name.toLowerCase() === String(r.categoria||r.category||"").toLowerCase()) || null;
-    const paidBy = members.find(m => m.user.name.toLowerCase() === String(r.quem_pagou||r.paid_by||"").toLowerCase())?.userId || user.id;
-    const scope = String(r.escopo||r.scope||"SHARED").toUpperCase().includes("PESSOAL") || String(r.escopo||"").toUpperCase()==="PERSONAL" ? "PERSONAL" : "SHARED";
-    const splitMode = "EQUAL";
-    const tx = await prisma.transaction.create({ data: { householdId: hh.id, accountId: account.id, categoryId: type==="TRANSFER"?null:(category?.id||null), createdById: user.id, paidById: paidBy, type, scope: type==="TRANSFER"?"SHARED":scope, amount, description, date, splitMode } });
-    if (type==="EXPENSE" && scope==="SHARED") {
-      const splits = calcSplits({ mode: splitMode, amount, paidById: paidBy, memberIds: members.map(m=>m.userId) });
-      await prisma.transactionSplit.createMany({ data: splits.map(s=>({ transactionId: tx.id, userId: s.userId, amount: s.amount, percent: (s as any).percent ?? null })) });
-    }
+    await prisma.transaction.create({ data: { householdId: hh.id, accountId: account.id, categoryId: type==="TRANSFER"?null:(category?.id||null), createdById: user.id, paidById: user.id, type, scope: "PERSONAL", amount, description, date, splitMode: "EQUAL" } });
   }
-  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/couple"); revalidatePath("/import");
+  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/import");
 }
 
 export default async function ImportPage() {
@@ -64,7 +55,7 @@ export default async function ImportPage() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="card p-5">
           <h2 className="font-semibold mb-3">Importar CSV</h2>
-          <p className="text-sm text-stone-500 mb-4">Formato aceito (cabeçalho): <code>data;tipo;descricao;valor;conta;categoria;escopo;quem_pagou</code>. Separador <code>;</code> ou <code>,</code>.</p>
+          <p className="text-sm text-stone-500 mb-4">Formato aceito (cabeçalho): <code>data;tipo;descricao;valor;conta;categoria</code>. Separador <code>;</code> ou <code>,</code>.</p>
           <form action={importCsv} className="space-y-3">
             <input type="file" name="file" accept=".csv,text/csv" className="input" required />
             <button className="btn-primary" type="submit">Importar</button>

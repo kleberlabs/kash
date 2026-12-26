@@ -7,7 +7,7 @@ export default function LoginPage() {
         <div className="mb-6">
           <div className="text-sm font-semibold text-brand-700">Kash</div>
           <h1 className="text-2xl font-bold mt-1">Entrar</h1>
-          <p className="text-sm text-stone-500 mt-2">Finanças pessoais e de casal. Local no seu Linux.</p>
+          <p className="text-sm text-stone-500 mt-2">Finanças pessoais. Local no seu Linux.</p>
         </div>
         <form action={loginAction} className="space-y-4">
           <div>
