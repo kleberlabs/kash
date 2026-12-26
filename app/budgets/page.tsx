@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { brl, monthKey } from "@/lib/format";
 import { revalidatePath } from "next/cache";
+import { PiggyBank, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 async function upsertBudget(formData: FormData) {
   "use server";
@@ -34,40 +35,77 @@ export default async function BudgetsPage({ searchParams }: { searchParams: { mo
     const b = budgets.find(x=>x.categoryId===c.id);
     const limit = b?.limit || 0;
     const spent = spentByCat[c.id] || 0;
-    const pct = limit > 0 ? Math.min((spent/limit)*100, 999) : 0;
+    const pct = limit > 0 ? (spent/limit)*100 : 0;
     return { ...c, limit, spent, pct, remaining: limit-spent };
   }).filter(r => r.limit > 0 || r.spent > 0);
+  const totalLimit = rows.reduce((s,r)=>s+r.limit,0);
+  const totalSpent = rows.reduce((s,r)=>s+r.spent,0);
+  const over = rows.filter(r=>r.limit>0 && r.spent>r.limit).length;
 
   return (
     <AppShell userName={user.name}>
-      <div className="flex items-end justify-between gap-4 mb-6">
-        <div><h1 className="text-2xl font-bold">Orçamento mensal</h1><p className="text-stone-500 text-sm">Defina limites por categoria e acompanhe o realizado.</p></div>
+      <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
+        <div>
+          <p className="text-sm font-medium text-brand-700 mb-1">Planejamento</p>
+          <h1 className="page-title">Orçamento mensal</h1>
+          <p className="page-sub">Defina limites por categoria e acompanhe o realizado.</p>
+        </div>
         <form className="flex items-center gap-2"><input type="month" name="month" defaultValue={month} className="input w-auto" /><button className="btn-ghost" type="submit">Filtrar</button></form>
       </div>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="card p-5">
-          <h2 className="font-semibold mb-4">Definir/atualizar orçamento</h2>
-          <form action={upsertBudget} className="space-y-3">
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="kpi"><div className="text-sm text-stone-500">Total orçado</div><div className="text-2xl font-bold mt-2 text-ink money">{brl(totalLimit)}</div></div>
+        <div className="kpi"><div className="text-sm text-stone-500">Total gasto (categorias orçadas)</div><div className="text-2xl font-bold mt-2 text-rose-700 money">{brl(totalSpent)}</div></div>
+        <div className="kpi"><div className="text-sm text-stone-500">Categorias estouradas</div><div className={`text-2xl font-bold mt-2 ${over>0?"text-amber-700":"text-emerald-700"}`}>{over}</div></div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
+        <div className="card p-5 h-fit">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><PiggyBank size={18}/></div>
+            <div>
+              <h2 className="font-semibold text-ink">Definir orçamento</h2>
+              <p className="text-xs text-stone-500">Por categoria e mês</p>
+            </div>
+          </div>
+          <form action={upsertBudget} className="space-y-4">
             <input type="hidden" name="month" value={month} />
             <div><label className="label">Categoria</label><select name="categoryId" className="input">{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-            <div><label className="label">Limite (R$)</label><input name="limit" type="number" step="0.01" min="0" className="input" required /></div>
+            <div><label className="label">Limite (R$)</label><input name="limit" type="number" step="0.01" min="0" className="input" required placeholder="0,00" /></div>
             <button className="btn-primary w-full justify-center" type="submit">Salvar orçamento</button>
           </form>
+          <p className="text-xs text-stone-400 mt-4">Dica: comece pelas categorias que mais pesam (moradia, alimentação, cartão).</p>
         </div>
-        <div className="card p-5 xl:col-span-2">
-          <table className="table">
-            <thead><tr><th>Categoria</th><th className="text-right">Limite</th><th className="text-right">Gasto</th><th className="text-right">Saldo</th><th>Progresso</th></tr></thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.id}>
-                  <td>{r.name}</td><td className="text-right money">{brl(r.limit)}</td><td className="text-right money">{brl(r.spent)}</td>
-                  <td className={`text-right font-medium money ${r.remaining>=0?"text-emerald-700":"text-rose-700"}`}>{brl(r.remaining)}</td>
-                  <td className="w-40"><div className="h-2 bg-stone-100 rounded-full overflow-hidden"><div className={`h-full rounded-full ${r.pct>100?"bg-rose-500":r.pct>80?"bg-amber-500":"bg-emerald-500"}`} style={{width:`${Math.min(r.pct,100)}%`}} /></div><div className="text-xs text-stone-400 mt-1">{r.pct.toFixed(0)}%</div></td>
-                </tr>
-              ))}
-              {rows.length===0 && <tr><td colSpan={5} className="py-8 text-center text-stone-400">Nenhum orçamento definido para este mês.</td></tr>}
-            </tbody>
-          </table>
+
+        <div className="card p-5">
+          <div className="mb-4">
+            <h2 className="font-semibold text-ink">Acompanhamento</h2>
+            <p className="text-sm text-stone-500 mt-1">Quanto já foi gasto em cada categoria neste mês.</p>
+          </div>
+          <div className="space-y-4">
+            {rows.map(r => {
+              const pct = r.limit > 0 ? (r.spent / r.limit) * 100 : 0;
+              const color = pct > 100 ? "bg-rose-500" : pct > 80 ? "bg-amber-500" : "bg-emerald-500";
+              return (
+                <div key={r.id} className="p-4 rounded-2xl border border-stone-100 bg-stone-50/50">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="font-medium text-stone-800 flex items-center gap-2">
+                        {r.name}
+                        {r.limit>0 && pct<=100 && <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><CheckCircle2 size={12}/> no limite</span>}
+                        {r.limit>0 && pct>100 && <span className="text-[11px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><AlertTriangle size={12}/> estourou</span>}
+                      </div>
+                      <div className="text-sm text-stone-500 mt-1"><span className="money">{brl(r.spent)}</span> de <span className="money">{brl(r.limit)}</span></div>
+                    </div>
+                    <div className={`text-sm font-semibold ${r.remaining>=0?"text-emerald-700":"text-rose-700"}`}>{r.remaining>=0?"resta ":"passou "}<span className="money">{brl(Math.abs(r.remaining))}</span></div>
+                  </div>
+                  <div className="mt-3 h-2.5 bg-stone-200/70 rounded-full overflow-hidden"><div className={`h-full rounded-full ${color}`} style={{width:`${Math.min(pct,100)}%`}} /></div>
+                  <div className="mt-1.5 text-xs text-stone-400">{pct.toFixed(0)}% do limite</div>
+                </div>
+              );
+            })}
+            {rows.length===0 && <div className="py-10 text-center text-stone-400">Nenhum orçamento definido para este mês.</div>}
+          </div>
         </div>
       </div>
     </AppShell>

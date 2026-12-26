@@ -5,6 +5,7 @@ import { StatCard } from "@/components/StatCard";
 import { brl, monthLabel } from "@/lib/format";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownRight, Plus, CalendarDays, TrendingUp } from "lucide-react";
+import { QuickAddBar } from "@/components/QuickAddBar";
 
 export default async function Dashboard({ searchParams }: { searchParams: { month?: string } }) {
   const user = await requireUser();
@@ -30,6 +31,10 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
             <button className="btn-ghost" type="submit">Filtrar</button>
           </form>
         </div>
+      </div>
+
+      <div className="mb-6">
+        <QuickAddBar />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
