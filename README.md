@@ -1,6 +1,6 @@
 # Kash — Finanças Pessoais & Casal (Local-First)
 
-Sistema financeiro **local-first** multiplataforma (**Linux, Windows, macOS e PWA**), com foco em privacidade total, zero dependência de nuvem, **10 idiomas** e preparação para aplicativo **Android nativo** (inspirado nos princípios de privacidade do [Cryo](https://github.com/H3yK0/cryo) e em recursos de investimentos do Carteirada).
+Sistema financeiro **local-first** multiplataforma (**Linux, Windows, macOS e PWA**), com foco em privacidade total, zero dependência de nuvem, **10 idiomas** e integração com o aplicativo **Kash Android** nativo 100% offline.
 
 ![Stack](https://img.shields.io/badge/Next.js-14-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)

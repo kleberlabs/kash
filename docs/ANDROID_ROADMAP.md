@@ -1,6 +1,6 @@
-# Roadmap Android — Kash Mobile (linha Cryo)
+# Roadmap Android — Kash Mobile
 
-Este documento define a estratégia para levar o **Kash** ao Android mantendo os mesmos princípios de privacidade, offline-first e usabilidade do [Cryo](https://github.com/H3yK0/cryo), sem perder os diferenciais do Kash (investimentos, modo casal, importação OFX/CSV e regras automáticas).
+Este documento define a estratégia do **Kash Android** com privacidade máxima, arquitetura 100% offline-first e integração portátil com o Kash Desktop (investimentos, modo casal, importação OFX/CSV e regras automáticas).
 
 ---
 
