@@ -35,9 +35,12 @@ export function Sidebar({ userName, locale = "pt-BR" }: { userName: string; loca
   const nav = (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between px-5 py-5">
-        <Link href="/dashboard" className="flex items-center gap-3" onClick={() => setOpen(false)}>
+        <Link href="/dashboard" className="flex items-center gap-3 min-w-0" onClick={() => setOpen(false)}>
           <BrandMark />
-          <span className="brand-title">Kash</span>
+          <div className="min-w-0 leading-tight">
+            <span className="brand-title block leading-none">Kash</span>
+            <span className="block text-[11px] text-[var(--muted)] mt-1 truncate">Seu dinheiro, sob seu controle.</span>
+          </div>
         </Link>
         <button className="md:hidden text-[var(--muted)]" onClick={() => setOpen(false)}><X size={20} /></button>
       </div>

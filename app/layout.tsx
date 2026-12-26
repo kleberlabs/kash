@@ -5,7 +5,7 @@ import "./globals.css";
 const font = DM_Sans({ subsets: ["latin"], variable: "--font-sans", weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Kash — Finanças pessoais",
+  title: "Kash — Seu dinheiro, sob seu controle.",
   description: "Controle financeiro local-first para Linux, Windows, macOS e PWA",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/logo.svg", apple: "/icon-192.png" },

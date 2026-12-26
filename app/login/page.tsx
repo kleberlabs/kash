@@ -12,8 +12,8 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             <BrandMark className="w-12 h-12" />
             <div>
-              <div className="text-xs font-semibold tracking-[0.2em] uppercase text-[#cdd6d1]">Kash</div>
-              <div className="text-xl font-bold">Finanças pessoais</div>
+              <div className="text-xl font-bold tracking-tight leading-none">Kash</div>
+              <div className="text-xs text-[#cdd6d1] mt-1">Seu dinheiro, sob seu controle.</div>
             </div>
           </div>
           <p className="mt-16 text-sm font-medium text-[#D7F120] tracking-wide">LOCAL-FIRST • SEM NUVEM</p>
@@ -44,8 +44,8 @@ export default function LoginPage() {
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <BrandMark className="w-11 h-11" />
             <div>
-              <div className="text-xs font-semibold tracking-[0.18em] text-[var(--muted)] uppercase">Kash</div>
-              <div className="text-lg font-bold text-[var(--ink)]">Finanças pessoais</div>
+              <div className="text-lg font-bold text-[var(--ink)] leading-none">Kash</div>
+              <div className="text-xs text-[var(--muted)] mt-1">Seu dinheiro, sob seu controle.</div>
             </div>
           </div>
           <div className="card p-8 md:p-10 shadow-soft">
