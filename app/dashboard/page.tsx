@@ -20,11 +20,13 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
   const data = await getDashboardData(household.id, month);
   const totalBalance = data.accounts.reduce((s,a)=>s+a.balance,0);
   const maxEvo = Math.max(...data.evolution.map(e => Math.max(e.income, e.expense)), 1);
-  const [assets, allTx, recurring, autoPlans] = await Promise.all([
+  const [assets, allTx, recurring, autoPlans, debts, scheduledDividends] = await Promise.all([
     prisma.investmentAsset.findMany({ where: { householdId: household.id } }),
     prisma.transaction.findMany({ where: { householdId: household.id }, orderBy: { date: "asc" } }),
     prisma.recurringRule.findMany({ where: { householdId: household.id, active: true } }),
     prisma.investmentAutoPlan.findMany({ where: { householdId: household.id, active: true }, include: { asset: true } }),
+    prisma.debt.findMany({ where: { householdId: household.id, status: "ACTIVE" } }),
+    prisma.scheduledDividend.findMany({ where: { householdId: household.id, status: "SCHEDULED" }, orderBy: { payDate: "asc" } }),
   ]);
   const investmentValue = assets.reduce((s,a)=>s+a.quantity*a.currentPrice,0);
   const wealth = totalBalance + investmentValue;
@@ -55,37 +57,80 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
-        <div className="card p-6 xl:col-span-2 bg-[#141816] dark:bg-[#101312] text-white border border-[#2a322f] shadow-soft overflow-hidden relative">
-          <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-[var(--card)]/10" />
-          <div className="absolute right-20 bottom-0 w-32 h-32 rounded-full bg-[var(--card)]/5" />
-          <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+        <div className="card p-6 xl:col-span-2 bg-[#141816] dark:bg-[#101312] text-white border border-[#2a322f] shadow-soft overflow-hidden relative flex flex-col justify-between gap-6">
+          <div className="absolute -right-14 -top-14 w-56 h-56 rounded-full bg-[#D7F120]/[0.06] pointer-events-none" />
+          <div className="absolute right-24 -bottom-16 w-44 h-44 rounded-full bg-white/[0.03] pointer-events-none" />
+
+          <div className="relative flex flex-col md:flex-row md:items-start md:justify-between gap-6">
             <div>
-              <div className="text-[#b7c2bd] text-sm font-medium">Patrimônio total <span className="opacity-70">(contas + investimentos)</span></div>
+              <div className="text-[#9aa7a2] text-sm font-medium">Patrimônio total <span className="opacity-70">(contas + investimentos)</span></div>
               <div className="text-4xl md:text-5xl font-bold mt-2 tracking-tight money text-[#D7F120]">{brl(wealth)}</div>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[150px]">
-                  <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><ArrowUpRight size={14}/> Receitas do mês</div>
-                  <div className="text-xl font-semibold mt-1 money">{brl(data.income)}</div>
-                </div>
-                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[150px]">
-                  <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><ArrowDownRight size={14}/> Despesas do mês</div>
-                  <div className="text-xl font-semibold mt-1 money">{brl(data.expense)}</div>
-                </div>
-                <div className="rounded-2xl bg-[var(--card)]/10 backdrop-blur px-4 py-3 min-w-[150px]">
-                  <div className="text-[#b7c2bd] text-xs flex items-center gap-1"><TrendingUp size={14}/> Investimentos</div>
-                  <div className="text-xl font-semibold mt-1 money">{brl(investmentValue)}</div>
-                </div>
+              <div className="mt-2 text-xs text-[#9aa7a2] flex items-center gap-2 flex-wrap">
+                <span>Resultado do mês:</span>
+                <span className={`font-semibold money ${data.net >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {data.net >= 0 ? "+" : ""}{brl(data.net)}
+                </span>
+                {data.income > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-[11px] text-[#d7ddda]">
+                    {Math.round((data.net / data.income) * 100)}% da receita
+                  </span>
+                )}
               </div>
             </div>
-            <div className="bg-[var(--card)]/10 backdrop-blur rounded-2xl p-4 min-w-[220px]">
-              <div className="text-sm font-medium">Resumo rápido</div>
-              <div className="mt-3 space-y-2 text-sm text-emerald-50">
-                <div className="flex justify-between"><span>Contas ativas</span><span className="font-semibold">{data.accounts.length}</span></div>
-                <div className="flex justify-between"><span>Lançamentos no mês</span><span className="font-semibold">{data.transactions.length}</span></div>
-                <div className="flex justify-between"><span>Situação</span><span className="font-semibold">{data.net >= 0 ? "Sobrando" : "No vermelho"}</span></div>
+
+            <div className="bg-white/[0.04] border border-white/[0.08] backdrop-blur rounded-2xl p-4 min-w-[220px]">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#9aa7a2]">Resumo rápido</div>
+              <div className="mt-3 space-y-2 text-sm text-[#e7ecea]">
+                <div className="flex justify-between">
+                  <span className="text-[#9aa7a2]">Contas ativas</span>
+                  <span className="font-semibold">{data.accounts.length}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#9aa7a2]">Lançamentos no mês</span>
+                  <span className="font-semibold">{data.transactions.length}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#9aa7a2]">Situação</span>
+                  <span className={`font-semibold ${data.net >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{data.net >= 0 ? "Sobrando" : "No vermelho"}</span>
+                </div>
               </div>
             </div>
           </div>
+
+          <div className="relative grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3.5">
+              <div className="text-[#9aa7a2] text-xs flex items-center gap-1"><ArrowUpRight size={14} className="text-emerald-400"/> Receitas do mês</div>
+              <div className="text-xl font-semibold mt-1.5 money">{brl(data.income)}</div>
+            </div>
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3.5">
+              <div className="text-[#9aa7a2] text-xs flex items-center gap-1"><ArrowDownRight size={14} className="text-rose-400"/> Despesas do mês</div>
+              <div className="text-xl font-semibold mt-1.5 money">{brl(data.expense)}</div>
+            </div>
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3.5">
+              <div className="text-[#9aa7a2] text-xs flex items-center gap-1"><TrendingUp size={14} className="text-[#D7F120]"/> Investimentos</div>
+              <div className="text-xl font-semibold mt-1.5 money">{brl(investmentValue)}</div>
+            </div>
+          </div>
+
+          {(() => {
+            const safeCash = Math.max(0, totalBalance);
+            const safeInv = Math.max(0, investmentValue);
+            const base = safeCash + safeInv;
+            const cashPct = base > 0 ? Math.round((safeCash / base) * 100) : 50;
+            const invPct = base > 0 ? 100 - cashPct : 50;
+            return (
+              <div className="relative pt-4 border-t border-white/[0.08]">
+                <div className="flex items-center justify-between text-xs text-[#9aa7a2] mb-2 flex-wrap gap-2">
+                  <span>Contas: <strong className="text-white money">{brl(totalBalance)}</strong> ({cashPct}%)</span>
+                  <span>Investimentos: <strong className="text-[#D7F120] money">{brl(investmentValue)}</strong> ({invPct}%)</span>
+                </div>
+                <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden flex">
+                  <div className="h-full bg-emerald-400/80" style={{ width: `${cashPct}%` }} />
+                  <div className="h-full bg-[#D7F120]" style={{ width: `${invPct}%` }} />
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="card p-5">
@@ -165,6 +210,9 @@ export default async function Dashboard({ searchParams }: { searchParams: { mont
           byCategory: data.byCategory as any,
           prevByCategory: (data as any).prevByCategory || {},
           totalBalance,
+          cards: cards.map(c => ({ name: c.account.name, toPay: c.toPay, closedDue: c.closed?.due || null })),
+          debts,
+          scheduledDividends,
         });
         const iconFor = (tone:string) => tone==="bad" ? <AlertTriangle size={16} className="text-rose-500"/> : tone==="warn" ? <AlertTriangle size={16} className="text-amber-500"/> : tone==="good" ? <CheckCircle2 size={16} className="text-emerald-500"/> : <Info size={16} className="text-sky-500"/>;
         const borderFor = (tone:string) => tone==="bad" ? "border-rose-500/20 bg-rose-500/5" : tone==="warn" ? "border-amber-500/20 bg-amber-500/5" : tone==="good" ? "border-emerald-500/20 bg-emerald-500/5" : "border-sky-500/20 bg-sky-500/5";

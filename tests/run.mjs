@@ -1,5 +1,7 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
+import crypto from "crypto";
 import assert from "assert";
 import ts from "typescript";
 
@@ -10,10 +12,14 @@ function loadTs(file) {
   const mod = { exports: {} };
   cache[full] = mod;
   const src = fs.readFileSync(full, "utf8");
-  const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const fn = new Function("require", "module", "exports", out);
   fn((req) => {
     if (req === "./db") return { prisma: {} };
+    if (req === "fs") return fs;
+    if (req === "os") return os;
+    if (req === "path") return path;
+    if (req === "crypto") return crypto;
     if (req.startsWith(".")) return loadTs(req);
     throw new Error("Unexpected dep in test: " + req);
   }, mod, mod.exports);
@@ -133,4 +139,230 @@ const rules = [{ id:"r1", keyword:"ifood", categoryId:"c1", type:"EXPENSE" }];
 assert.equal(findRuleMatch("IFOOD pedido ontem", rules, "EXPENSE")?.categoryId, "c1");
 assert.equal(findRuleMatch("IFOOD pedido ontem", rules, "INCOME"), null);
 
-console.log("OK: 10 grupos de testes (parse, parcelas, perguntas, insights, faturas, projeção, regras) passaram.");
+// 11. cartões com limite de crédito
+const cardsWithLimit = summarizeCards(
+  [
+    { id:"cl1", name:"Cartão Normal", type:"CREDIT_CARD", closingDay:10, dueDay:20, creditLimit:1000, initialBalance:-400 },
+    { id:"cl2", name:"Cartão Estourado", type:"CREDIT_CARD", closingDay:10, dueDay:20, creditLimit:500, initialBalance:-650 },
+    { id:"cl3", name:"Cartão Sem Limite", type:"CREDIT_CARD", closingDay:10, dueDay:20, creditLimit:null, initialBalance:-200 },
+  ],
+  [],
+  ref
+);
+assert.equal(cardsWithLimit[0].limit, 1000);
+assert.equal(cardsWithLimit[0].usedLimit, 400);
+assert.equal(cardsWithLimit[0].availableLimit, 600);
+assert.equal(cardsWithLimit[0].limitPct, 40);
+assert.equal(cardsWithLimit[1].availableLimit, 0);
+assert.equal(cardsWithLimit[1].limitPct, 130);
+assert.equal(cardsWithLimit[2].limit, null);
+assert.equal(cardsWithLimit[2].availableLimit, null);
+assert.equal(cardsWithLimit[2].limitPct, null);
+
+// 12. projeção longo prazo + correção de parcelas + reserva de emergência + resumo mensal
+const { calcEmergencyReserve, buildMonthlyProjectionSummary } = loadTs("forecast.ts");
+const fcYear = buildForecast({
+  accounts: [{ id:"bank", name:"Nubank", type:"CHECKING", initialBalance:12000 }],
+  allTx: [
+    { id:"inst1", accountId:"bank", type:"EXPENSE", amount:250, date:new Date(2026,11,5,12), description:"TV (1/2)", installmentGroupId:"g2", installmentIndex:1, installmentCount:2 },
+  ],
+  recurring: [{ id:"rec1", description:"Aluguel", amount:1500, dayOfMonth:10, type:"EXPENSE", active:true, frequency:"MONTHLY", accountId:"bank" }],
+  autoPlans: [],
+  horizonDays: 365,
+  ref,
+});
+const instEvents = fcYear.events.filter(e => e.kind === "installment");
+assert.equal(instEvents.length, 1, JSON.stringify(instEvents));
+assert.ok(instEvents[0].label.includes("(2/2)"), instEvents[0].label);
+assert.ok(!instEvents.some(e => e.label.includes("(3/2)")), JSON.stringify(instEvents));
+const recEvents = fcYear.events.filter(e => e.kind === "recurring" && e.label === "Aluguel");
+assert.ok(recEvents.length >= 11, `Esperado >=11 recorrentes em 365d, veio ${recEvents.length}`);
+const monthly = buildMonthlyProjectionSummary(fcYear);
+assert.ok(monthly.length >= 11, `Esperado >=11 meses no resumo, veio ${monthly.length}`);
+const reserve = calcEmergencyReserve({
+  liquidBalance: 12000,
+  allTx: [
+    { type:"EXPENSE", amount:2000, date:new Date(2026,9,10,12) },
+    { type:"EXPENSE", amount:3000, date:new Date(2026,10,10,12) },
+    { type:"EXPENSE", amount:4000, date:new Date(2026,11,10,12) },
+    { type:"INCOME", amount:9000, date:new Date(2026,11,5,12) },
+  ],
+  ref,
+});
+assert.equal(reserve.avgMonthlyExpense, 3000);
+assert.equal(reserve.reserveMonths, 4);
+assert.equal(reserve.target6Months, 18000);
+assert.equal(reserve.gapTo6Months, 6000);
+
+// 13. modo casal (rateio e acerto)
+const { calcSplits, calcSettlement } = loadTs("couple.ts");
+const eqSplits = calcSplits({ mode:"EQUAL", amount:100, memberIds:["u1","u2"] });
+assert.equal(eqSplits[0].amount, 50);
+assert.equal(eqSplits[1].amount, 50);
+const fpSplits = calcSplits({ mode:"FULL_PAYER", amount:100, paidById:"u1", memberIds:["u1","u2"] });
+assert.equal(fpSplits[0].amount, 100);
+assert.equal(fpSplits[1].amount, 0);
+const foSplits = calcSplits({ mode:"FULL_OTHER", amount:100, paidById:"u1", memberIds:["u1","u2"] });
+assert.equal(foSplits[0].amount, 0);
+assert.equal(foSplits[1].amount, 100);
+const pctSplits = calcSplits({ mode:"PERCENT", amount:200, memberIds:["u1","u2"], percents:{ u1:70, u2:30 } });
+assert.equal(pctSplits[0].amount, 140);
+assert.equal(pctSplits[1].amount, 60);
+const settlement = calcSettlement([
+  { amount:300, paidById:"u1", scope:"SHARED", type:"EXPENSE", splits: calcSplits({ mode:"EQUAL", amount:300, memberIds:["u1","u2"] }) },
+  { amount:100, paidById:"u2", scope:"SHARED", type:"EXPENSE", splits: calcSplits({ mode:"EQUAL", amount:100, memberIds:["u1","u2"] }) },
+], ["u1","u2"]);
+assert.equal(settlement.balances[0].net, 100);
+assert.equal(settlement.balances[1].net, -100);
+assert.ok(settlement.message.includes("u1 recebe 100.00 de u2"), settlement.message);
+
+// 14. importação CSV/OFX e backup
+const { parseStatement, parseAmount, parseDate } = loadTs("importParse.ts");
+const csvRows = parseStatement("data;tipo;descricao;valor;conta;categoria\n2026-12-01;EXPENSE;Padaria;15,50;Nubank;Alimentação\n2026-12-02;INCOME;Pix;100,00;Nubank;Outros");
+assert.equal(csvRows.length, 2);
+assert.equal(csvRows[0].descricao, "Padaria");
+assert.equal(parseAmount(csvRows[0].valor), 15.5);
+assert.equal(parseDate("05/12/2026").getDate(), 5);
+const ofxRows = parseStatement("<OFX><STMTTRN><TRNAMT>-42.90<DTPOSTED>20261215<MEMO>Farmacia</STMTTRN></OFX>");
+assert.equal(ofxRows.length, 1);
+assert.equal(ofxRows[0].tipo, "EXPENSE");
+assert.equal(ofxRows[0].data, "2026-12-15");
+assert.equal(parseAmount(ofxRows[0].valor), 42.9);
+const { getDbPath } = loadTs("backup.ts");
+assert.ok(getDbPath().endsWith(".db"), getDbPath());
+
+// 15. dívidas e financiamentos
+const { summarizeDebts } = loadTs("debts.ts");
+const debtSum = summarizeDebts([
+  {
+    id:"d1", name:"Carro", kind:"FINANCING", totalAmount:40000, remainingAmount:20000,
+    monthlyPayment:2000, totalInstallments:20, paidInstallments:10, dueDay:15,
+    nextDueDate:new Date(2026, 10, 15, 12), status:"ACTIVE",
+  },
+  {
+    id:"d2", name:"Acordo", kind:"AGREEMENT", totalAmount:3000, remainingAmount:1000,
+    monthlyPayment:500, totalInstallments:6, paidInstallments:4, dueDay:20,
+    nextDueDate:new Date(2026, 11, 20, 12), status:"ACTIVE",
+  },
+  {
+    id:"d3", name:"Quitada", kind:"LOAN", totalAmount:5000, remainingAmount:0,
+    monthlyPayment:0, paidInstallments:5, dueDay:10, status:"PAID",
+  },
+], 10000, ref);
+assert.equal(debtSum.activeCount, 2);
+assert.equal(debtSum.paidCount, 1);
+assert.equal(debtSum.totalRemaining, 21000);
+assert.equal(debtSum.monthlyCommitment, 2500);
+assert.equal(debtSum.incomeCommitmentPct, 25);
+assert.equal(debtSum.overdueCount, 1);
+assert.ok(debtSum.debtFreeDate instanceof Date);
+assert.equal(debtSum.debtFreeDate.getFullYear(), 2027);
+assert.equal(debtSum.debtFreeDate.getMonth(), 9); // 10 meses após dez/2026 -> out/2027
+
+// 16. backup criptografado AES-256-GCM
+const { encryptBackupBuffer, decryptBackupBuffer } = loadTs("cryptoBackup.ts");
+const sampleDb = Buffer.from("SQLite format 3\0" + "dados-financeiros-de-teste".repeat(10));
+const enc = encryptBackupBuffer(sampleDb, "SenhaForte123!");
+assert.ok(enc.subarray(0, 8).toString("utf8") === "KASHENC1");
+const dec = decryptBackupBuffer(enc, "SenhaForte123!");
+assert.ok(dec.equals(sampleDb));
+assert.throws(() => decryptBackupBuffer(enc, "SenhaErrada"));
+const tampered = Buffer.from(enc);
+tampered[tampered.length - 1] ^= 0xff;
+assert.throws(() => decryptBackupBuffer(tampered, "SenhaForte123!"));
+assert.throws(() => decryptBackupBuffer(Buffer.from("lixo"), "SenhaForte123!"));
+
+// 17. projeção respeitando meses pulados (RecurringSkip)
+const fcSkip = buildForecast({
+  accounts: [{ id:"bank", name:"Nubank", type:"CHECKING", initialBalance:5000 }],
+  allTx: [],
+  recurring: [{ id:"rskip", description:"Academia", amount:120, dayOfMonth:20, type:"EXPENSE", active:true, frequency:"MONTHLY", accountId:"bank" }],
+  autoPlans: [],
+  skippedRuleMonths: [{ recurringRuleId:"rskip", month:"2026-12" }],
+  horizonDays: 60,
+  ref,
+});
+const skipEvents = fcSkip.events.filter(e => e.label === "Academia");
+assert.ok(!skipEvents.some(e => new Date(e.date).getMonth() === 11 && new Date(e.date).getFullYear() === 2026), "Dez/2026 deveria estar pulado");
+assert.ok(skipEvents.some(e => new Date(e.date).getMonth() === 0 && new Date(e.date).getFullYear() === 2027), "Jan/2027 deveria aparecer");
+
+// 18. impostos (DARF) e posição IRPF
+const { calcInvestmentTaxes, buildDividendCalendar, buildIncomeRuler, simulateSnowball } = loadTs("investments.ts");
+const taxRes = calcInvestmentTaxes([
+  // venda de ações <= 20k com lucro (isento)
+  { id:"m1", assetId:"a1", type:"SELL", quantity:100, price:50, total:5000, date:new Date(2026, 9, 10, 12), asset:{ ticker:"PETR4", name:"Petrobras", kind:"STOCK", avgPrice:40 } },
+  // venda de FII com lucro de 1000 -> DARF 20% = 200
+  { id:"m2", assetId:"a2", type:"SELL", quantity:100, price:110, total:11000, date:new Date(2026, 10, 10, 12), asset:{ ticker:"MXRF11", name:"Maxi Renda", kind:"FII", avgPrice:100 } },
+], [
+  { id:"a1", ticker:"PETR4", name:"Petrobras", kind:"STOCK", quantity:200, avgPrice:40, currentPrice:45 },
+]);
+const octTax = taxRes.rows.find(r => r.month === "2026-10");
+const novTax = taxRes.rows.find(r => r.month === "2026-11");
+assert.equal(octTax.status, "ISENTO");
+assert.equal(octTax.darfDue, 0);
+assert.equal(novTax.status, "DARF");
+assert.equal(novTax.darfDue, 200);
+assert.equal(taxRes.irpfPositions[0].totalCost, 8000);
+
+// 19. calendário e régua de proventos
+const divMovs = [
+  { id:"d1", assetId:"a1", type:"DIVIDEND", quantity:0, price:0, total:300, date:new Date(2026, 11, 15, 12), asset:{ ticker:"PETR4", name:"Petrobras", kind:"STOCK", avgPrice:40 } },
+  { id:"d2", assetId:"a2", type:"DIVIDEND", quantity:0, price:0, total:100, date:new Date(2026, 11, 18, 12), asset:{ ticker:"MXRF11", name:"Maxi Renda", kind:"FII", avgPrice:10 } },
+];
+const cal = buildDividendCalendar(divMovs);
+assert.equal(cal.total12m, 400);
+assert.equal(cal.months[0].month, "2026-12");
+const ruler = buildIncomeRuler(divMovs);
+assert.equal(ruler[0].ticker, "PETR4");
+assert.equal(ruler[0].pct, 75);
+
+// 20. simulador Efeito Bola de Neve
+const snow = simulateSnowball({ initialAmount: 10000, monthlyContribution: 500, annualYieldPct: 8, annualGrowthPct: 4, yearsList: [5, 10] });
+assert.equal(snow.length, 2);
+assert.ok(snow[1].finalValue > snow[0].finalValue);
+assert.ok(snow[1].monthlyPassiveIncome > 0);
+
+// 21. alertas unificados (faturas, dívidas e proventos agendados)
+const unifiedIns = buildInsights({
+  month: "2026-12", income: 10000, expense: 3000, net: 7000,
+  budgetRows: [], upcoming: [], transactions: [], byCategory: [], prevByCategory: {}, totalBalance: 5000,
+  cards: [{ name: "Nubank Cartão", toPay: 850, closedDue: new Date(2026, 11, 17, 12) }],
+  debts: [{ name: "Financiamento", remainingAmount: 10000, monthlyPayment: 900, nextDueDate: new Date(2026, 11, 10, 12), status: "ACTIVE" }],
+  scheduledDividends: [{ ticker: "MXRF11", payDate: new Date(2026, 11, 15, 12), estimatedTotal: 42.5, status: "SCHEDULED" }],
+  ref,
+});
+assert.ok(unifiedIns.some(i => i.title.includes("Fatura vencendo")), JSON.stringify(unifiedIns));
+assert.ok(unifiedIns.some(i => i.title.includes("Dívida em atraso")), JSON.stringify(unifiedIns));
+assert.ok(unifiedIns.some(i => i.title.includes("Provento hoje: MXRF11")), JSON.stringify(unifiedIns));
+
+// 22. parser de proventos Brapi
+const { parseBrapiDividends } = loadTs("dividendsSync.ts");
+const parsedDivs = parseBrapiDividends({
+  results: [{
+    dividendsData: {
+      cashDividends: [
+        { paymentDate: "2026-12-20T00:00:00.000Z", lastDatePrior: "2026-12-10T00:00:00.000Z", rate: 0.11, label: "RENDIMENTO" },
+        { paymentDate: "2025-01-10T00:00:00.000Z", lastDatePrior: "2025-01-02T00:00:00.000Z", rate: 0.10, label: "DIVIDENDO" },
+      ],
+    },
+  }],
+}, "MXRF11", 200, ref);
+assert.equal(parsedDivs.length, 1);
+assert.equal(parsedDivs[0].kind, "RENDIMENTO");
+assert.equal(parsedDivs[0].estimatedTotal, 22);
+
+// 23. internacionalização (10 idiomas)
+const { LOCALES, normalizeLocale, t, speechLocale } = loadTs("i18n.ts");
+assert.equal(LOCALES.length, 10);
+assert.equal(normalizeLocale("en-US"), "en");
+assert.equal(normalizeLocale("unknown"), "pt-BR");
+for (const l of LOCALES) {
+  assert.ok(t(l.code, "nav.dashboard").length > 0, l.code);
+  assert.ok(t(l.code, "nav.investments").length > 0, l.code);
+  assert.ok(speechLocale(l.code).includes("-"), l.code);
+}
+assert.equal(t("en", "nav.debts"), "Debts");
+assert.equal(t("es", "nav.debts"), "Deudas");
+assert.equal(t("ja", "nav.investments"), "投資");
+
+console.log("OK: 23 grupos de testes (parse, parcelas, perguntas, insights unificados, faturas, limite, projeção, reserva, skips, casal, dívidas, impostos/DARF, proventos/sync, bola de neve, importação, backup, AES-256, i18n 10 idiomas, regras) passaram.");

@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 
 export function getDbPath() {
@@ -11,7 +12,7 @@ export function getDbPath() {
 }
 
 export function ensureBackupDir() {
-  const dir = path.join(process.env.HOME || "/tmp", "Backups", "kash");
+  const dir = path.join(os.homedir() || process.env.HOME || process.env.USERPROFILE || "/tmp", "Backups", "kash");
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }

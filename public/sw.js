@@ -1,5 +1,5 @@
 // Kash service worker: apenas assets estáticos locais; nunca cacheda API ou dados financeiros.
-const CACHE = "kash-static-v1";
+const CACHE = "kash-static-v2";
 const ASSETS = ["/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -12,6 +12,17 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/data")) return;
   if (!ASSETS.includes(url.pathname) && !url.pathname.startsWith("/_next/static/") && !url.pathname.startsWith("/banks/")) return;
+  if (url.pathname.startsWith("/banks/")) {
+    e.respondWith(
+      fetch(e.request)
+        .then(res => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(e.request))
+    );
+    return;
+  }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return res;

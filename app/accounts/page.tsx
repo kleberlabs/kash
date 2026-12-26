@@ -19,11 +19,13 @@ async function saveAccount(formData: FormData) {
   const initialBalance = Number(String(formData.get("initialBalance")||"0").replace(",","."));
   const closingDayRaw = String(formData.get("closingDay")||"");
   const dueDayRaw = String(formData.get("dueDay")||"");
+  const creditLimitRaw = String(formData.get("creditLimit")||"");
   const closingDay = closingDayRaw ? Math.min(28, Math.max(1, Number(closingDayRaw))) : null;
   const dueDay = dueDayRaw ? Math.min(28, Math.max(1, Number(dueDayRaw))) : null;
-  const data = { name, type, icon, color, initialBalance, closingDay, dueDay, householdId: hh.id };
+  const creditLimit = creditLimitRaw ? Math.max(0, Number(creditLimitRaw.replace(",", "."))) || null : null;
+  const data = { name, type, icon, color, initialBalance, closingDay, dueDay, creditLimit, householdId: hh.id };
   if (id) {
-    await prisma.account.updateMany({ where: { id, householdId: hh.id }, data: { name, type, icon, color, initialBalance, closingDay, dueDay } });
+    await prisma.account.updateMany({ where: { id, householdId: hh.id }, data: { name, type, icon, color, initialBalance, closingDay, dueDay, creditLimit } });
   } else {
     await prisma.account.create({ data });
   }
@@ -87,6 +89,12 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
                   <div><div className="text-[10px] uppercase opacity-70">Saldo / fatura em aberto</div><div className={`text-xl font-bold money ${a.balance<0?"text-rose-200":""}`}>{brl(a.balance)}</div></div>
                   <span className="text-[11px] opacity-75">{(a as any).closingDay ? `fecha ${(a as any).closingDay}` : "ciclo não definido"}</span>
                 </div>
+                {a.creditLimit && a.creditLimit > 0 ? (
+                  <div className="relative mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] opacity-90">
+                    <span>Disponível: <span className="font-semibold money">{brl(Math.max(0, a.creditLimit - Math.max(0, -a.balance)))}</span></span>
+                    <span className="opacity-75 money">Limite {brl(a.creditLimit)}</span>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>
@@ -124,6 +132,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
               <div><label className="label">Fecha fatura dia (cartão)</label><input name="closingDay" type="number" min="1" max="28" className="input" defaultValue={(editing as any)?.closingDay ?? ""} placeholder="ex.: 10" /></div>
               <div><label className="label">Vence fatura dia (cartão)</label><input name="dueDay" type="number" min="1" max="28" className="input" defaultValue={(editing as any)?.dueDay ?? ""} placeholder="ex.: 20" /></div>
             </div>
+            <div><label className="label">Limite do cartão (R$)</label><input name="creditLimit" type="number" step="0.01" min="0" className="input" defaultValue={(editing as any)?.creditLimit ?? ""} placeholder="ex.: 5000,00" /></div>
             <div className="flex gap-2">
               <button className="btn-primary flex-1 justify-center" type="submit">{editing ? "Salvar alterações" : "Salvar conta"}</button>
               {editing && <a href="/accounts" className="btn-ghost">Cancelar</a>}

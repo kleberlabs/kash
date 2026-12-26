@@ -7,7 +7,7 @@ export function AccountLogo({ icon, name, size = "md" }: { icon?: string | null;
   if (!bank) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/banks/${bank.key}.svg`} alt={bank.name} title={bank.name} className={`${dim} rounded-xl object-cover shrink-0`} />
+    <img src={`/banks/${bank.key}.svg?v=2`} alt={bank.name} title={bank.name} className={`${dim} rounded-xl object-cover shrink-0 ring-1 ring-white/20`} />
   );
 }
 

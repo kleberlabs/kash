@@ -1,70 +1,82 @@
-# Kash — Finanças pessoais + casal (Linux-first)
+# Kash — Finanças Pessoais & Casal (Local-First)
 
-Sistema local-first para gerenciamento financeiro **pessoal e de casal**, foco em **Linux Mint 27** (Poco F7 depois via PWA/Tailscale, sem reescrever).
+Sistema financeiro **local-first** multiplataforma (**Linux, Windows, macOS e PWA**), com foco em privacidade total, zero dependência de nuvem, **10 idiomas** e preparação para aplicativo **Android nativo** (inspirado nos princípios de privacidade do [Cryo](https://github.com/H3yK0/cryo) e em recursos de investimentos do Carteirada).
 
-## Método aplicado (insights)
-- **Matheus Mongarde:** contexto + referência + objetivo; v1 funcional antes de polish; separar consultor (regras/fluxo) de executor (código); validar por critério de aceite.
-- **Ana Jords:** controle de margem/caixa/indicadores; “conta do lucro” e decisão por números.
-- **GrokBOT/Direct Response:** medir, comparar, registrar; sistema > esforço.
-- **Boas práticas:** local-first, sem expor dados, backup, LGPD/senha hash.
+![Stack](https://img.shields.io/badge/Next.js-14-black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![SQLite](https://img.shields.io/badge/SQLite-Prisma-2D3748)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-## Dia 1 — Fluxo/escopo (definido)
+## Principais funcionalidades
 
-### Regras do casal
-- **Household:** “Casa” (1 household).
-- **Usuários:** 2 (você + parceira/o), login local.
-- **Escopo da transação:** `PESSOAL` (só dono vê no pessoal) ou `CASA` (compartilhada).
-- **Quem pagou:** usuário A, usuário B ou conta conjunta.
-- **Rateio (para despesas da Casa):** `50/50` (padrão), `PERSONALIZADO` (% por pessoa), ou `100%` (um assume).
-- **Acerto do mês:** calcula quanto cada um deveria pagar vs quanto pagou nas despesas compartilhadas. Resultado: “A deve R$ X para B”.
+- **Dashboard & Central de Comando:** saldo consolidado, alertas inteligentes, lançamento rápido por frase natural (`"geladeira 2850 em 10x nubank"`), **entrada por voz (`pt-BR`)** e perguntas em linguagem natural (`"quanto gastei com mercado?"`).
+- **Contas, Cartões & Faturas:** logos SVG locais dos bancos, controle de ciclo (aberta/fechada), vencimento, **limite total/disponível**, atalho para quitar fatura fechada e lançamentos do ciclo.
+- **Transações:** CRUD completo, transferências, tags, filtros avançados, conciliação e anexos/comprovantes.
+- **Recorrentes & "Pular mês":** regras mensais/anuais, fila de confirmação com ajuste de valor variável e opção de **pular apenas um mês** sem pausar a regra.
+- **Dívidas e Financiamentos (`/debts`):** saldo devedor, comprometimento `% da renda`, parcelas em atraso, baixa de pagamento integrada às contas e data prevista para zerar dívidas.
+- **Orçamentos (`/budgets`):** limite fixo em reais **ou `% da renda do mês`** (referência 50/30/20).
+- **Projeção & Reserva de Emergência (`/projection`):** horizontes de `30d`, `60d`, `90d`, `6m` e `12m`, resumo mês a mês, metas consolidadas e meses de reserva.
+- **Modo Casal (`/couple`):** escopo `Pessoal` / `Casa`, rateio automático (`50/50`, `100% pagador`, `100% outro`) e acerto mensal.
+- **Investimentos (`/investments`):** ações B3, FIIs, ETFs, renda fixa e BTC com cotações sob demanda (B3 ~15 min, CoinGecko/Binance ao vivo), **calendário de proventos com sincronização automática (Brapi)**, régua de renda, **simulador Efeito Bola de Neve**, **impostos (DARF) & resumo IRPF**, aportes recorrentes, rebalanceamento e **edição manual**.
+- **Alertas & Widget Desktop (`/widget`):** alertas unificados de vencimentos (recorrentes, faturas, dívidas e proventos), notificação nativa Linux (`scripts/notificar-kash.sh`) e janela compacta flutuante (`/widget`).
+- **Importação & Regras:** CSV/OFX com prévia, anti-duplicidade e categorização automática que aprende com suas correções.
+- **Privacidade & Backups:**
+  - Senhas com `bcryptjs` e sessão `httpOnly`.
+  - Bloqueio por inatividade e modo privacidade (oculta valores na tela).
+  - Backup local `.db`, CSV, **JSON completo (`schemaVersion: 1`)** e **backup criptografado AES-256-GCM (`.kash.enc`)**.
+- **Aparência & Idiomas:** tema claro/escuro, **6 paletas de destaque** e **10 idiomas** (`pt-BR`, `en`, `es`, `fr`, `de`, `it`, `ja`, `zh`, `ko`, `ru`).
 
-### Categorias padrão (iniciais)
-Receitas: Salário, Freelance, Rendimentos, Outros.
-Despesas: Moradia, Mercado, Alimentação fora, Transporte, Saúde, Educação, Assinaturas, Lazer, Compras, Pessoal, Impostos/Taxas, Outros.
-Transferência: Transferência entre contas.
+## Como rodar
 
-### Telas MVP
-1. Login
-2. Dashboard (mês): saldo, receitas x despesas, gráfico categoria, vencimentos, acerto do casal
-3. Transações (lista + filtros + nova/editar)
-4. Contas
-5. Categorias
-6. Orçamento mensal
-7. Recorrentes
-8. Acerto do casal (detalhe)
-9. Importar CSV/OFX + Exportar/Backup
-10. Configurações (usuários/household)
-
-### Critério de aceite (MVP)
-- [ ] Sobe local no Linux Mint 27.
-- [ ] Login com 2 usuários.
-- [ ] Cadastra contas/categorias.
-- [ ] Lança/edita/exclui transação.
-- [ ] Registra transferência entre contas.
-- [ ] Filtra por mês/conta/categoria/pessoa/escopo.
-- [ ] Mostra dashboard do mês.
-- [ ] Mostra orçamento por categoria (limite x realizado).
-- [ ] Mostra acerto do casal.
-- [ ] Importa CSV e exporta CSV/backup `.db`.
-
-## Rodar (dev)
+### Desenvolvimento
 ```bash
 cp .env.example .env
 npm install
-npx prisma migrate dev
+npx prisma db push
 npm run db:seed
 npm run dev
-# abrir http://localhost:3000
+# http://localhost:3000
 ```
 
-## Rodar (Docker)
+> Credencial inicial criada pelo seed: `kleber@local` / `Kash@Local2026!` (altere em **Configurações** após o primeiro login).
+
+### Produção (Linux, Windows e macOS)
+```bash
+npm run build
+npm run start
+```
+Atalhos prontos em `scripts/`:
+- **Linux:** `bash scripts/abrir-kash.sh` • Widget: `bash scripts/abrir-kash-widget.sh` • Rede/Tailscale: `bash scripts/abrir-kash-rede.sh`
+- **Windows:** clique duplo em `scripts\abrir-kash.bat` • Widget: `scripts\abrir-kash-widget.bat` • Rede/Tailscale: `scripts\abrir-kash-rede.bat`
+- **macOS:** clique duplo em `scripts/abrir-kash.command` • Widget: `scripts/abrir-kash-widget.command` • Rede/Tailscale: `scripts/abrir-kash-rede.command`
+
+### Docker
 ```bash
 cp .env.example .env
 docker compose up --build
-# abrir http://localhost:3000
 ```
 
+## Testes e validação
+
+```bash
+npx tsc --noEmit
+npm test        # 17 grupos de testes unitários em tests/run.mjs
+npm run build   # build de produção completo
+```
+
+## Documentação
+
+- [Arquitetura do sistema](docs/ARCHITECTURE.md)
+- [Roadmap Android nativo (linha Cryo)](docs/ANDROID_ROADMAP.md)
+- [Plano de evolução](docs/PLANO.md)
+- [Guia de contribuição](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+
 ## Segurança
-- Local-first, sem nuvem obrigatória.
-- Senhas com hash (bcrypt).
-- Não expor porta publicamente; para celular usar Tailscale (fase 2).
+
+- Nunca commite `.env`, `prisma/dev.db`, arquivos `*.db`, `*.kash.enc` ou `data/` (já protegidos pelo `.gitignore`).
+- Para guardar cópias fora do computador (Drive, Nextcloud, pendrive), utilize o backup criptografado **`.kash.enc` (AES-256-GCM)**.
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE).

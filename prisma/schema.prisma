@@ -52,6 +52,9 @@ model Household {
   attachments  Attachment[]
   investmentAutoPlans InvestmentAutoPlan[]
   investmentSnapshots InvestmentSnapshot[]
+  debts        Debt[]
+  recurringSkips RecurringSkip[]
+  scheduledDividends ScheduledDividend[]
 }
 
 model HouseholdMember {
@@ -77,6 +80,7 @@ model Account {
   icon           String    @default("wallet") // brand key or generic icon
   closingDay     Int?      // dia de fechamento da fatura (cartão)
   dueDay         Int?      // dia de vencimento da fatura (cartão)
+  creditLimit    Float?    // limite total do cartão
   isActive       Boolean   @default(true)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -193,6 +197,7 @@ model RecurringRule {
   account      Account       @relation(fields: [accountId], references: [id])
   category     Category?     @relation(fields: [categoryId], references: [id])
   transactions Transaction[]
+  skips        RecurringSkip[]
 }
 
 model Goal {
@@ -222,6 +227,7 @@ model InvestmentAsset {
   household  Household            @relation(fields: [householdId], references: [id], onDelete: Cascade)
   movements  InvestmentMovement[]
   autoPlans  InvestmentAutoPlan[]
+  scheduledDividends ScheduledDividend[]
   targetPct  Float?
   @@unique([householdId, ticker])
 }
@@ -295,4 +301,61 @@ model InvestmentSnapshot {
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   @@unique([householdId, date])
+}
+
+model Debt {
+  id                String    @id @default(cuid())
+  householdId       String
+  name              String
+  creditor          String?
+  kind              String    @default("LOAN") // LOAN | FINANCING | AGREEMENT | CARD | OTHER
+  totalAmount       Float
+  remainingAmount   Float
+  monthlyPayment    Float     @default(0)
+  interestRate      Float?
+  totalInstallments Int?
+  paidInstallments  Int       @default(0)
+  dueDay            Int       @default(10)
+  nextDueDate       DateTime?
+  status            String    @default("ACTIVE") // ACTIVE | PAID
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  @@index([householdId, status])
+}
+
+model RecurringSkip {
+  id              String   @id @default(cuid())
+  householdId     String
+  recurringRuleId String
+  month           String   // YYYY-MM
+  createdAt       DateTime @default(now())
+
+  household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  recurringRule RecurringRule @relation(fields: [recurringRuleId], references: [id], onDelete: Cascade)
+  @@unique([recurringRuleId, month])
+  @@index([householdId, month])
+}
+
+model ScheduledDividend {
+  id             String    @id @default(cuid())
+  householdId    String
+  assetId        String
+  ticker         String
+  kind           String    @default("DIVIDEND") // DIVIDEND | JCP | RENDIMENTO
+  exDate         DateTime?
+  payDate        DateTime
+  perShare       Float
+  estimatedTotal Float
+  status         String    @default("SCHEDULED") // SCHEDULED | RECEIVED
+  source         String    @default("MANUAL") // MANUAL | BRAPI
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  household Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  asset     InvestmentAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  @@unique([assetId, payDate, kind])
+  @@index([householdId, payDate, status])
 }

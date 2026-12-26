@@ -6,7 +6,13 @@ import { hashPassword } from "@/lib/auth";
 import { makeBackup, getDbPath } from "@/lib/backup";
 import { RestoreBackup } from "@/components/RestoreBackup";
 import { IdleSettings } from "@/components/IdleSettings";
+import { EncryptedBackupTools } from "@/components/EncryptedBackupTools";
+import { AppearanceSettings } from "@/components/AppearanceSettings";
+import { LanguageSettings } from "@/components/LanguageSettings";
+import { getServerLocale } from "@/lib/i18nServer";
 import fs from "fs";
+import os from "os";
+import path from "path";
 
 async function updatePassword(formData: FormData) {
   "use server";
@@ -27,11 +33,12 @@ async function backupNow() {
 
 export default async function SettingsPage() {
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id);
+  const locale = getServerLocale();
   const members = hh ? await prisma.householdMember.findMany({ where: { householdId: hh.id }, include: { user: true } }) : [];
   const dbPath = getDbPath();
   const dbExists = fs.existsSync(dbPath);
   const dbSize = dbExists ? (fs.statSync(dbPath).size / 1024).toFixed(1) + " KB" : "—";
-  const backupDir = `${process.env.HOME || "~"}/Backups/kash`;
+  const backupDir = path.join(os.homedir() || "~", "Backups", "kash");
   let backups: string[] = [];
   try { backups = fs.readdirSync(backupDir).filter(f=>f.endsWith('.db')).sort().reverse().slice(0,5); } catch {}
 
@@ -67,14 +74,18 @@ export default async function SettingsPage() {
           </div>
           <div className="flex gap-3 flex-wrap mb-4">
             <a className="btn-ghost" href="/api/backup/download">Baixar backup do banco (.db)</a>
+            <a className="btn-ghost" href="/api/export/json">Exportar JSON completo</a>
             <a className="btn-ghost" href="/api/export/transactions">Exportar transações (CSV)</a>
             <form action={backupNow}><button className="btn-primary" type="submit">Criar backup agora</button></form>
             <RestoreBackup />
           </div>
+          <EncryptedBackupTools />
           <div className="mt-4 p-4 bg-[var(--card2)] rounded-xl text-sm text-[var(--ink2)]">
             <div className="font-medium mb-1">Backup automático (Linux Mint)</div>
             <p className="text-xs text-[var(--muted)] mb-2">Agende o script <code>scripts/auto-backup.sh</code> (mantém os últimos 30 backups em <code>~/Backups/kash</code>). Ex.: <code>crontab -e</code> e adicione:</p>
             <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 20 * * * /home/kleber/Área\ de\ trabalho/Kash/scripts/auto-backup.sh &gt;&gt; ~/Backups/kash/auto.log 2&gt;&amp;1</pre>
+            <p className="text-xs text-[var(--muted)] mt-3 mb-2">Para receber <strong>alertas nativos no desktop Linux</strong> (vencimentos, dívidas e proventos do dia via <code>notify-send</code>) todo dia às 9h:</p>
+            <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 9 * * * /home/kleber/Área\ de\ trabalho/Kash/scripts/notificar-kash.sh</pre>
           </div>
           {backups.length > 0 && (
             <div>
@@ -86,6 +97,14 @@ export default async function SettingsPage() {
         </div>
 
         <div className="card p-5 xl:col-span-2">
+          <h2 className="font-semibold mb-3">Aparência, tema & idioma</h2>
+          <div className="space-y-4">
+            <AppearanceSettings />
+            <LanguageSettings initialLocale={locale} />
+          </div>
+        </div>
+
+        <div className="card p-5 xl:col-span-2">
           <h2 className="font-semibold mb-3">Acesso fora de casa (PWA + Tailscale)</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-[var(--ink2)]">
             <div className="rounded-xl bg-[var(--card2)] p-4">
@@ -94,7 +113,7 @@ export default async function SettingsPage() {
             </div>
             <div className="rounded-xl bg-[var(--card2)] p-4">
               <div className="font-medium mb-1">Tailscale (sem exponer à internet)</div>
-              <p className="text-xs text-[var(--muted)]">Instale Tailscale no PC e no Poco F7, entre na mesma tailnet e abra <code>http://&lt;nome-do-pc&gt;:3000</code>. Sem portas abertas, sem HTTPS público e sem nuvem de terceiros.</p>
+              <p className="text-xs text-[var(--muted)]">Instale Tailscale no PC e no Poco F7, entre na mesma tailnet e rode <code>bash scripts/abrir-kash-rede.sh</code> (ou <code>npm run start:network</code>) para abrir em <code>http://&lt;ip-tailscale&gt;:3000</code>. Sem portas abertas, sem HTTPS público e sem nuvem de terceiros.</p>
             </div>
           </div>
         </div>

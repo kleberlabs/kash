@@ -6,6 +6,9 @@ type Tx = { id:string; amount:number; type:string; date:Date; description:string
 type BudgetRow = { name:string; limit:number; spent:number; pct:number };
 type Recurring = { id:string; description:string; amount:number; dayOfMonth:number; type:string; active:boolean };
 type CategorySpend = { name:string; value:number };
+type CardAlert = { name: string; toPay: number; closedDue?: Date | null };
+type DebtAlert = { name: string; remainingAmount: number; monthlyPayment: number; nextDueDate?: Date | null; status: string };
+type DividendAlert = { ticker: string; payDate: Date; estimatedTotal: number; status: string };
 
 export function buildInsights(args: {
   month: string;
@@ -16,8 +19,18 @@ export function buildInsights(args: {
   byCategory: CategorySpend[];
   prevByCategory: Record<string, number>; // category name -> previous month spend
   totalBalance: number;
+  cards?: CardAlert[];
+  debts?: DebtAlert[];
+  scheduledDividends?: DividendAlert[];
+  ref?: Date;
 }): Insight[] {
   const out: Insight[] = [];
+  const ref = args.ref ?? new Date();
+  const startOfToday = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  const dayDiff = (d: Date) => {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((x.getTime() - startOfToday.getTime()) / 86400000);
+  };
 
   // budget over
   for (const b of args.budgetRows) {
@@ -33,11 +46,47 @@ export function buildInsights(args: {
   }
 
   // upcoming recurring (next 7 days incl today)
-  const today = new Date().getDate();
+  const today = ref.getDate();
   const soon = args.upcoming.filter(r => r.active && r.type === "EXPENSE" && !r.isPast && r.dayOfMonth - today <= 7);
   for (const r of soon.slice(0,3)) {
     const inDays = r.dayOfMonth - today;
     out.push({ tone: "info", title: `Conta fixa chegando: ${r.description}`, detail: `${brl(r.amount)} no dia ${r.dayOfMonth}${inDays===0?" (hoje)":inDays===1?" (amanhã)":` (em ${inDays} dias)`}.` });
+  }
+
+  // credit card invoices due soon or overdue
+  for (const c of args.cards || []) {
+    if (c.toPay <= 0 || !c.closedDue) continue;
+    const diff = dayDiff(new Date(c.closedDue));
+    if (diff < 0) {
+      out.push({ tone: "bad", title: `Fatura vencida: ${c.name}`, detail: `${brl(c.toPay)} venceu há ${-diff} dia(s).` });
+    } else if (diff <= 7) {
+      out.push({ tone: "warn", title: `Fatura vencendo: ${c.name}`, detail: `${brl(c.toPay)} ${diff === 0 ? "vence hoje" : diff === 1 ? "vence amanhã" : `vence em ${diff} dias`}.` });
+    }
+  }
+
+  // debts overdue or due soon
+  for (const d of args.debts || []) {
+    if (d.status === "PAID" || d.remainingAmount <= 0.01 || !d.nextDueDate) continue;
+    const diff = dayDiff(new Date(d.nextDueDate));
+    const val = d.monthlyPayment > 0 ? d.monthlyPayment : d.remainingAmount;
+    if (diff < 0) {
+      out.push({ tone: "bad", title: `Dívida em atraso: ${d.name}`, detail: `Parcela ${brl(val)} vencida há ${-diff} dia(s).` });
+    } else if (diff <= 7) {
+      out.push({ tone: "warn", title: `Dívida vencendo: ${d.name}`, detail: `Parcela ${brl(val)} ${diff === 0 ? "vence hoje" : diff === 1 ? "vence amanhã" : `vence em ${diff} dias`}.` });
+    }
+  }
+
+  // scheduled dividends arriving today or within 7 days
+  for (const div of args.scheduledDividends || []) {
+    if (div.status !== "SCHEDULED" || div.estimatedTotal <= 0) continue;
+    const diff = dayDiff(new Date(div.payDate));
+    if (diff >= 0 && diff <= 7) {
+      out.push({
+        tone: "good",
+        title: diff === 0 ? `Provento hoje: ${div.ticker}` : `Provento chegando: ${div.ticker}`,
+        detail: `Estimativa de ${brl(div.estimatedTotal)} ${diff === 0 ? "previsto para hoje" : diff === 1 ? "previsto para amanhã" : `em ${diff} dias`}.`,
+      });
+    }
   }
 
   // possible duplicates (same day, same amount, same type, similar desc/account)

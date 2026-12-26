@@ -1,51 +1,39 @@
-# Plano MVP — Kash
+# Plano de Evolução — Kash
 
-## Dia 1 — Fluxo/escopo ✅
-- [x] Regras do casal (rateio, pessoal/compartilhado)
-- [x] Categorias padrão
-- [x] Telas MVP
-- [x] Critério de aceite
+## Concluído ✅ (v0.2.0)
 
-## Dia 2 — Base ✅
-- [x] Projeto Next.js + TypeScript + Tailwind
-- [x] Prisma + SQLite
-- [x] Login/sessão
-- [x] Household/2 usuários (seed)
+### Base & Segurança
+- [x] Next.js 14 (App Router) + TypeScript + Tailwind CSS + Prisma + SQLite
+- [x] Login local com `bcryptjs`, sessão `httpOnly` e `middleware.ts` liberando assets PWA
+- [x] Bloqueio por inatividade e modo privacidade (oculta valores)
+- [x] Backup local `.db`, restauração segura e script de auto-backup (`cron`)
+- [x] Backup criptografado **AES-256-GCM (`.kash.enc`)** e restauração autenticada
+- [x] Exportação JSON completa (`schemaVersion: 1`) e exportação CSV
 
-## Dia 3 — Core ✅ (MVP)
-- [x] Contas CRUD básico
-- [x] Categorias CRUD básico
-- [x] Transações CRUD básico (criar/listar/excluir)
-- [x] Transferência entre contas
+### Finanças do Dia a Dia
+- [x] Contas com logos SVG locais dos bancos e cores automáticas
+- [x] Transações CRUD completo, transferências, filtros avançados, tags, conciliação e anexos
+- [x] Cartões de crédito com ciclo aberta/fechada, vencimento, limite total/disponível e detalhamento da fatura
+- [x] Parcelamentos ativos e correção de projeção de parcelas futuras
+- [x] Recorrentes mensais/anuais com fila **"Contas a confirmar"** e **"Pular mês"**
+- [x] Dívidas e financiamentos (`/debts`) com saldo devedor, % da renda comprometida e previsão livre de dívidas
+- [x] Orçamento mensal por valor fixo **ou % da renda** (referência 50/30/20)
+- [x] Metas financeiras e cálculo da reserva de emergência
+- [x] Projeção de saldo para `30d`, `60d`, `90d`, `6 meses` e `12 meses` com resumo mês a mês
+- [x] Modo casal (`/couple`) com escopo `Pessoal` / `Casa`, rateio e acerto mensal
 
-## Dia 4 — Casal ✅ (MVP)
-- [x] Escopo pessoal/casa
-- [x] Quem pagou
-- [x] Rateio 50/50 / 100% pagador / 100% outro
-- [x] Tela acerto do casal
+### Produtividade & Patrimônio
+- [x] Central de comando por frase natural + perguntas em linguagem natural + **entrada por voz** (`pt-BR`)
+- [x] Importação CSV e OFX com prévia, anti-duplicidade e categorização automática aprendida
+- [x] Investimentos (B3, FII, ETF, Renda Fixa e BTC) com cotações sob demanda, proventos, aportes, alocação-alvo e **edição manual**
+- [x] Relatórios imprimíveis
+- [x] 6 paletas de destaque + tema claro/escuro persistidos localmente
+- [x] PWA + script `scripts/abrir-kash-rede.sh` para acesso via Tailscale/LAN
+- [x] Suíte de 17 grupos de testes automatizados (`npm test`)
 
-## Dia 5 — Profissional ✅ (MVP)
-- [x] Orçamento mensal por categoria
-- [x] Dashboard do mês
-- [x] Filtros por mês
-- [x] Recorrentes (cadastro base)
-
-## Dia 6 — Import/backup (parcial)
-- [x] Export CSV de transações
-- [ ] Importação CSV/OFX
-- [ ] Backup automático agendado
-
-## Dia 7 — UI/polish / mobile (fase 2)
-- [ ] Refinar UI (contexto + referência + objetivo)
-- [ ] Teste mobile responsivo
-- [ ] PWA/Tailscale para Poco F7
-
-## Próximas iterações
-- [ ] Editar transação
-- [ ] Parcelamento
-- [ ] Metas
-- [ ] Anexos/comprovantes
-- [ ] Relatórios PDF
-- [ ] Conciliação e duplicidade na importação
-- [ ] Gestão de usuários na UI
-- [ ] Testes automatizados
+## Próximas fases 🚧
+- [ ] Importador direto do `.xlsx`/`.csv` oficial exportado da Área do Investidor da B3
+- [ ] Gestão/convite de usuários pela tela de Configurações
+- [ ] Testes de integração E2E para rotas API (`app/api/*`)
+- [ ] ESLint configurado em `devDependencies`
+- [ ] App nativo Android (Kotlin + Compose + Room + Glance + Whisper.cpp) — ver [ANDROID_ROADMAP.md](./ANDROID_ROADMAP.md)

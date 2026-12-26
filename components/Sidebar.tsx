@@ -1,32 +1,35 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Wallet, ArrowLeftRight, PieChart, Target, Repeat, BarChart3, Tags, CreditCard, Layers, CalendarClock, TrendingUp, Settings, ShieldCheck, Search, Menu, X, Sparkles, MoreHorizontal } from "lucide-react";
+import { LayoutDashboard, Wallet, ArrowLeftRight, PieChart, Target, Repeat, BarChart3, Tags, CreditCard, Layers, CalendarClock, TrendingUp, Settings, ShieldCheck, Menu, X, Users, HandCoins } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { useState } from "react";
+import { t, type Locale, type TranslationKey } from "@/lib/i18n";
 
-const groups = [
-  { label: "Principal", items: [
-    { href: "/dashboard", label: "Visão geral", icon: LayoutDashboard },
-    { href: "/transactions", label: "Transações", icon: ArrowLeftRight },
-    { href: "/accounts", label: "Contas", icon: Wallet },
-    { href: "/cards", label: "Faturas", icon: CreditCard },
+const groups: { labelKey: TranslationKey; items: { href: string; labelKey: TranslationKey; icon: any }[] }[] = [
+  { labelKey: "nav.group.main", items: [
+    { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
+    { href: "/transactions", labelKey: "nav.transactions", icon: ArrowLeftRight },
+    { href: "/accounts", labelKey: "nav.accounts", icon: Wallet },
+    { href: "/cards", labelKey: "nav.cards", icon: CreditCard },
   ]},
-  { label: "Planejamento", items: [
-    { href: "/projection", label: "Projeção", icon: CalendarClock },
-    { href: "/installments", label: "Parcelamentos", icon: Layers },
-    { href: "/recurring", label: "Recorrentes", icon: Repeat },
-    { href: "/budgets", label: "Orçamentos", icon: PieChart },
-    { href: "/goals", label: "Metas", icon: Target },
+  { labelKey: "nav.group.planning", items: [
+    { href: "/projection", labelKey: "nav.projection", icon: CalendarClock },
+    { href: "/installments", labelKey: "nav.installments", icon: Layers },
+    { href: "/debts", labelKey: "nav.debts", icon: HandCoins },
+    { href: "/recurring", labelKey: "nav.recurring", icon: Repeat },
+    { href: "/budgets", labelKey: "nav.budgets", icon: PieChart },
+    { href: "/goals", labelKey: "nav.goals", icon: Target },
+    { href: "/couple", labelKey: "nav.couple", icon: Users },
   ]},
-  { label: "Patrimônio & análise", items: [
-    { href: "/investments", label: "Investimentos", icon: TrendingUp },
-    { href: "/reports", label: "Relatórios", icon: BarChart3 },
-    { href: "/categories", label: "Categorias & regras", icon: Tags },
+  { labelKey: "nav.group.wealth", items: [
+    { href: "/investments", labelKey: "nav.investments", icon: TrendingUp },
+    { href: "/reports", labelKey: "nav.reports", icon: BarChart3 },
+    { href: "/categories", labelKey: "nav.categories", icon: Tags },
   ]},
 ];
 
-export function Sidebar({ userName }: { userName: string }) {
+export function Sidebar({ userName, locale = "pt-BR" }: { userName: string; locale?: Locale }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const nav = (
@@ -40,8 +43,8 @@ export function Sidebar({ userName }: { userName: string }) {
       </div>
       <nav className="flex-1 px-3 pb-4 overflow-y-auto">
         {groups.map(g => (
-          <div key={g.label} className="mb-5">
-            <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]/70">{g.label}</div>
+          <div key={g.labelKey} className="mb-5">
+            <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]/70">{t(locale, g.labelKey)}</div>
             <div className="space-y-0.5">
               {g.items.map(it => {
                 const active = pathname === it.href || pathname.startsWith(it.href + "/");
@@ -49,7 +52,7 @@ export function Sidebar({ userName }: { userName: string }) {
                 return <Link key={it.href} href={it.href} onClick={() => setOpen(false)}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${active ? "bg-[var(--accent-soft)] text-[var(--ink)] border border-[#8aa30d]/20 dark:border-[#D7F120]/20" : "text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--ink)]"}`}>
                   <Icon size={18} className={active ? "text-[#8aa30d] dark:text-[#D7F120]" : ""} />
-                  <span className="truncate">{it.label}</span>
+                  <span className="truncate">{t(locale, it.labelKey)}</span>
                   {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#8aa30d] dark:bg-[#D7F120]" />}
                 </Link>;
               })}
@@ -58,19 +61,19 @@ export function Sidebar({ userName }: { userName: string }) {
         ))}
       </nav>
       <div className="px-3 pb-5 border-t border-[var(--line)] pt-3 space-y-0.5">
-        {[
-          { href: "/privacy", label: "Privacidade", icon: ShieldCheck },
-          { href: "/settings", label: "Configurações", icon: Settings },
-        ].map(it => {
+        {([
+          { href: "/privacy", labelKey: "nav.privacy", icon: ShieldCheck },
+          { href: "/settings", labelKey: "nav.settings", icon: Settings },
+        ] as { href: string; labelKey: TranslationKey; icon: any }[]).map(it => {
           const active = pathname === it.href;
           const Icon = it.icon;
           return <Link key={it.href} href={it.href} onClick={() => setOpen(false)} className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm ${active ? "bg-[var(--accent-soft)] text-[var(--ink)]" : "text-[var(--muted)] hover:bg-[var(--card2)]"}`}>
-            <Icon size={17} /> {it.label}
+            <Icon size={17} /> {t(locale, it.labelKey)}
           </Link>;
         })}
         <div className="px-3 pt-3 flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center font-bold text-sm">{userName[0]?.toUpperCase() || "K"}</div>
-          <div className="min-w-0"><div className="text-sm font-medium text-[var(--ink)] truncate">{userName}</div><div className="text-[11px] text-[var(--muted)]">Local • sem nuvem</div></div>
+          <div className="min-w-0"><div className="text-sm font-medium text-[var(--ink)] truncate">{userName}</div><div className="text-[11px] text-[var(--muted)]">{t(locale, "app.local")}</div></div>
         </div>
       </div>
     </div>

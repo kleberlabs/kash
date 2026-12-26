@@ -1,6 +1,6 @@
 import { brl } from "./format";
 
-export type CardAccount = { id: string; name: string; type: string; icon?: string | null; color?: string | null; closingDay?: number | null; dueDay?: number | null; initialBalance: number };
+export type CardAccount = { id: string; name: string; type: string; icon?: string | null; color?: string | null; closingDay?: number | null; dueDay?: number | null; creditLimit?: number | null; initialBalance: number };
 export type CardTx = { id: string; accountId: string; transferToId?: string | null; type: string; amount: number; date: Date; description: string };
 
 export type Cycle = {
@@ -25,7 +25,16 @@ function dueForClose(close: Date, dueDay: number) {
 }
 
 /** Calcula o ciclo aberto (fecha no próximo closingDay) e o ciclo fechado (vence no próximo dueDay). */
-export function cardCycles(account: CardAccount, allTx: CardTx[], ref = new Date()): { open: Cycle | null; closed: Cycle | null; balance: number; toPay: number } {
+export function cardCycles(account: CardAccount, allTx: CardTx[], ref = new Date()): {
+  open: Cycle | null;
+  closed: Cycle | null;
+  balance: number;
+  toPay: number;
+  limit: number | null;
+  usedLimit: number;
+  availableLimit: number | null;
+  limitPct: number | null;
+} {
   let balance = account.initialBalance;
   for (const t of allTx) {
     if (t.accountId === account.id) {
@@ -56,7 +65,12 @@ export function cardCycles(account: CardAccount, allTx: CardTx[], ref = new Date
   }
   const open = build(openStart, openClose, openClose);
   const closed = build(makeDate(openStart.getFullYear(), openStart.getMonth() - 1, closing), openStart, openStart);
-  return { open, closed, balance, toPay: Math.max(0, -balance) };
+  const toPay = Math.max(0, -balance);
+  const limit = account.creditLimit && account.creditLimit > 0 ? account.creditLimit : null;
+  const usedLimit = toPay;
+  const availableLimit = limit != null ? Math.max(0, limit - toPay) : null;
+  const limitPct = limit != null ? Math.min(999, (toPay / limit) * 100) : null;
+  return { open, closed, balance, toPay, limit, usedLimit, availableLimit, limitPct };
 }
 
 export function daysUntil(date: Date, ref = new Date()) {

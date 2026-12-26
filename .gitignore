@@ -3,8 +3,14 @@ node_modules
 .env
 *.db
 *.db-journal
+*.kash.enc
+*.before-restore-*
+*.restore-tmp
+*.log
+.eslintcache
 prisma/dev.db
 prisma/*.db
+backups/
 backups/*.db
 .DS_Store
 

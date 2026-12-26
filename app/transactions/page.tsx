@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { brl, monthKey } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { learnRule } from "@/lib/categorize";
+import { calcSplits } from "@/lib/couple";
 import { AttachmentControl } from "@/components/AttachmentControl";
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CheckCircle2, Circle, Pencil, Trash2, Search, Plus, Wallet } from "lucide-react";
 
@@ -22,26 +23,43 @@ async function saveTransaction(formData: FormData) {
   const categoryId = String(formData.get("categoryId") || "") || null;
   const notes = String(formData.get("notes") || "") || null;
   const tags = String(formData.get("tags") || "").trim() || null;
+  const scopeRaw = String(formData.get("scope") || "PERSONAL");
+  const scope = scopeRaw === "SHARED" ? "SHARED" : "PERSONAL";
+  const paidById = String(formData.get("paidById") || "") || user.id;
+  const splitModeRaw = String(formData.get("splitMode") || "EQUAL");
+  const splitMode = ["EQUAL", "FULL_PAYER", "FULL_OTHER"].includes(splitModeRaw) ? splitModeRaw : "EQUAL";
 
   const data: any = {
     householdId: hh.id, accountId, transferToId: type === "TRANSFER" ? transferToId : null,
-    categoryId: type === "TRANSFER" ? null : categoryId, createdById: user.id, paidById: user.id,
-    type, scope: "PERSONAL", amount, description, date, splitMode: "EQUAL", notes, tags,
+    categoryId: type === "TRANSFER" ? null : categoryId, createdById: user.id, paidById,
+    type, scope, amount, description, date, splitMode, notes, tags,
   };
+
+  const members = await prisma.householdMember.findMany({ where: { householdId: hh.id }, select: { userId: true } });
+  const memberIds = members.map(mb => mb.userId);
+  const shouldSplit = scope === "SHARED" && type === "EXPENSE" && memberIds.length >= 2;
 
   if (id) {
     const existing = await prisma.transaction.findFirst({ where: { id, householdId: hh.id } });
     if (!existing) return;
     await prisma.transaction.update({ where: { id }, data });
     await prisma.transactionSplit.deleteMany({ where: { transactionId: id } });
+    if (shouldSplit) {
+      const splits = calcSplits({ mode: splitMode, amount, paidById, memberIds });
+      await prisma.transactionSplit.createMany({ data: splits.map(s => ({ transactionId: id, userId: s.userId, amount: s.amount, percent: (s as any).percent ?? null })) });
+    }
     if (categoryId && (existing.categoryId !== categoryId || existing.description !== description)) {
       await learnRule(hh.id, description, categoryId, type);
     }
   } else {
-    await prisma.transaction.create({ data });
+    const created = await prisma.transaction.create({ data });
+    if (shouldSplit) {
+      const splits = calcSplits({ mode: splitMode, amount, paidById, memberIds });
+      await prisma.transactionSplit.createMany({ data: splits.map(s => ({ transactionId: created.id, userId: s.userId, amount: s.amount, percent: (s as any).percent ?? null })) });
+    }
     if (categoryId) await learnRule(hh.id, description, categoryId, type);
   }
-  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets"); revalidatePath("/categories");
+  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets"); revalidatePath("/categories"); revalidatePath("/couple");
 }
 
 async function deleteTransaction(formData: FormData) {
@@ -51,7 +69,7 @@ async function deleteTransaction(formData: FormData) {
   if (!hh) return;
   const id = String(formData.get("id"));
   await prisma.transaction.deleteMany({ where: { id, householdId: hh.id } });
-  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets");
+  revalidatePath("/transactions"); revalidatePath("/dashboard"); revalidatePath("/budgets"); revalidatePath("/couple");
 }
 
 async function toggleReconciled(formData: FormData) {
@@ -62,23 +80,27 @@ async function toggleReconciled(formData: FormData) {
   revalidatePath("/transactions");
 }
 
-export default async function TransactionsPage({ searchParams }: { searchParams: { month?: string; q?: string; type?: string; edit?: string; accountId?: string; categoryId?: string; reconciled?: string; tag?: string; min?: string; max?: string } }) {
+export default async function TransactionsPage({ searchParams }: { searchParams: { month?: string; q?: string; type?: string; scope?: string; edit?: string; accountId?: string; categoryId?: string; reconciled?: string; tag?: string; min?: string; max?: string } }) {
   const user = await requireUser();
   const household = await getHouseholdForUser(user.id);
   if (!household) return <div className="p-8">Rode o seed.</div>;
   const month = searchParams.month || monthKey(new Date());
   const q = (searchParams.q || "").toLowerCase();
   const typeFilter = searchParams.type || "";
+  const scopeFilter = searchParams.scope || "";
   const editId = searchParams.edit || "";
   const [y,m] = month.split("-").map(Number);
   const start = new Date(y, m-1, 1); const end = new Date(y, m, 0, 23,59,59);
-  const [transactions, accounts, categories] = await Promise.all([
+  const [transactions, accounts, categories, members] = await Promise.all([
     prisma.transaction.findMany({ where: { householdId: household.id, date: { gte: start, lte: end } }, include: { category: true, account: true, transferTo: true, attachments: true }, orderBy: [{date:"desc"},{createdAt:"desc"}] }),
     prisma.account.findMany({ where: { householdId: household.id, isActive: true }, orderBy: { name: "asc" } }),
     prisma.category.findMany({ where: { householdId: household.id }, orderBy: { name: "asc" } }),
+    prisma.householdMember.findMany({ where: { householdId: household.id }, include: { user: true }, orderBy: { joinedAt: "asc" } }),
   ]);
+  const isCouple = members.length >= 2;
   const filtered = transactions.filter(t => {
     if (typeFilter && t.type !== typeFilter) return false;
+    if (scopeFilter && t.scope !== scopeFilter) return false;
     if (searchParams.accountId && t.accountId !== searchParams.accountId) return false;
     if (searchParams.categoryId && t.categoryId !== searchParams.categoryId) return false;
     if (searchParams.reconciled === "yes" && !t.isReconciled) return false;
@@ -92,7 +114,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const editing = editId ? transactions.find(t => t.id === editId) : null;
   const totalIncome = filtered.filter(t=>t.type==="INCOME").reduce((s,t)=>s+t.amount,0);
   const totalExpense = filtered.filter(t=>t.type==="EXPENSE").reduce((s,t)=>s+t.amount,0);
-  const hasFilters = !!(q || typeFilter || searchParams.accountId || searchParams.categoryId || searchParams.reconciled || searchParams.tag || searchParams.min || searchParams.max);
+  const hasFilters = !!(q || typeFilter || scopeFilter || searchParams.accountId || searchParams.categoryId || searchParams.reconciled || searchParams.tag || searchParams.min || searchParams.max);
 
   return (
     <AppShell userName={user.name}>
@@ -121,6 +143,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           <div><label className="label">Mês</label><input type="month" name="month" defaultValue={month} className="input w-auto min-w-[170px]" /></div>
           <div className="flex-1 min-w-[220px]"><label className="label">Buscar</label><div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" /><input name="q" defaultValue={searchParams.q||""} placeholder="Descrição, categoria, conta, tag..." className="input pl-9" /></div></div>
           <div><label className="label">Tipo</label><select name="type" defaultValue={typeFilter} className="input w-auto min-w-[140px]"><option value="">Todos</option><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option><option value="TRANSFER">Transferência</option></select></div>
+          {isCouple && <div><label className="label">Escopo</label><select name="scope" defaultValue={scopeFilter} className="input w-auto min-w-[120px]"><option value="">Todos</option><option value="PERSONAL">Pessoal</option><option value="SHARED">Casa</option></select></div>}
           <div><label className="label">Conta</label><select name="accountId" defaultValue={searchParams.accountId||""} className="input w-auto min-w-[150px]"><option value="">Todas</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
           <div><label className="label">Categoria</label><select name="categoryId" defaultValue={searchParams.categoryId||""} className="input w-auto min-w-[150px]"><option value="">Todas</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
           <div><label className="label">Conciliação</label><select name="reconciled" defaultValue={searchParams.reconciled||""} className="input w-auto min-w-[130px]"><option value="">Todas</option><option value="yes">Conferidas</option><option value="no">Pendentes</option></select></div>
@@ -159,6 +182,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             </div>
             <div><label className="label">Categoria</label><select name="categoryId" className="input" defaultValue={editing?.categoryId||""}><option value="">Sem categoria</option>{categories.map(c=><option key={c.id} value={c.id}>{c.type === "INCOME" ? "↑" : "↓"} {c.name}</option>)}</select></div>
             <div><label className="label">Conta destino (só transferência)</label><select name="transferToId" className="input" defaultValue={editing?.transferToId||""}><option value="">—</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+            {isCouple && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div><label className="label">Escopo</label><select name="scope" className="input" defaultValue={editing?.scope || "PERSONAL"}><option value="PERSONAL">Pessoal</option><option value="SHARED">Casa</option></select></div>
+                <div><label className="label">Quem pagou</label><select name="paidById" className="input" defaultValue={editing?.paidById || user.id}>{members.map(mb=><option key={mb.userId} value={mb.userId}>{mb.user.name}</option>)}</select></div>
+                <div><label className="label">Rateio</label><select name="splitMode" className="input" defaultValue={editing?.splitMode || "EQUAL"}><option value="EQUAL">50/50</option><option value="FULL_PAYER">100% pagador</option><option value="FULL_OTHER">100% outro</option></select></div>
+              </div>
+            )}
             <div><label className="label">Tags (separadas por vírgula)</label><input name="tags" className="input" defaultValue={(editing as any)?.tags || ""} placeholder="viagem, reembolso" /></div>
             <div><label className="label">Observação (opcional)</label><input name="notes" className="input" defaultValue={(editing as any)?.notes || ""} placeholder="Ex.: parcela 1/3, reembolso..." /></div>
             <button className="btn-primary w-full justify-center !py-3" type="submit">{editing ? "Salvar alterações" : "Salvar transação"}</button>
@@ -193,6 +223,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                             <div className="font-medium text-[var(--ink)] flex items-center gap-2 flex-wrap">
                               <span className="truncate">{t.description}</span>
                               {t.isReconciled && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-100">conferido</span>}
+                              {isCouple && t.scope === "SHARED" && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[#6d8208] dark:text-[#D7F120]">Casa</span>}
                               {(t as any).installmentCount ? <span className="pill text-[10px]">parcela {(t as any).installmentIndex}/{(t as any).installmentCount}</span> : null}
                             </div>
                             <div className="text-xs text-[var(--muted)] mt-0.5">

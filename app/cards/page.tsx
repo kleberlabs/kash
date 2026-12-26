@@ -72,20 +72,78 @@ export default async function CardsPage() {
                 <div className="text-3xl font-bold mt-4 money">{brl(c.toPay)}</div>
                 <div className="text-xs opacity-80 mt-3">Aberta {brl(c.open?.spent || 0)} • Fechada {brl(c.closed?.spent || 0)} {c.closed ? `• ${closedDue}` : ""}</div>
               </div>
+              {c.limit != null && c.limitPct != null && c.availableLimit != null && (
+                <div className="relative mt-4">
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="text-[var(--muted)]">Uso do limite: <span className="font-semibold text-[var(--ink)] money">{brl(c.usedLimit)}</span> / <span className="money">{brl(c.limit)}</span> ({Math.round(c.limitPct)}%)</span>
+                    <span className="text-[var(--muted)]">Disponível: <span className={`font-semibold money ${c.availableLimit <= 0 ? "text-rose-500" : "text-emerald-500"}`}>{brl(c.availableLimit)}</span></span>
+                  </div>
+                  <div className="h-2.5 rounded-full bg-[var(--card2)] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${c.limitPct >= 90 ? "bg-rose-500" : c.limitPct >= 75 ? "bg-amber-500" : "bg-emerald-500"}`}
+                      style={{ width: `${Math.min(100, Math.max(0, c.limitPct))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="relative mt-5 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-xl bg-[var(--card2)] p-3"><div className="text-xs text-[var(--muted)]">Fechamento da atual</div><div className="font-semibold mt-1">{c.open ? new Date(c.open.close).toLocaleDateString("pt-BR") : "—"}</div></div>
                 <div className="rounded-xl bg-[var(--card2)] p-3"><div className="text-xs text-[var(--muted)]">Vencimento (fechada)</div><div className="font-semibold mt-1">{c.closed ? new Date(c.closed.due).toLocaleDateString("pt-BR") : "—"} <span className="text-xs font-normal text-[var(--muted)]">{closedDue}</span></div></div>
               </div>
               {c.toPay > 0 && sources.length > 0 && (
-                <form action={payInvoice} className="relative mt-5 flex items-end gap-2 flex-wrap">
-                  <div className="flex-1 min-w-[150px]"><label className="label">Pagar da conta</label><select name="sourceId" className="input">{sources.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-                  <div className="w-32"><label className="label">Valor</label><input name="amount" type="number" step="0.01" defaultValue={c.toPay.toFixed(2)} className="input" /></div>
-                  <input type="hidden" name="cardId" value={a.id} />
-                  <button className="btn-primary"><CheckCircle2 size={15}/> Pagar fatura</button>
-                </form>
+                <div className="relative mt-5">
+                  <form action={payInvoice} className="flex items-end gap-2 flex-wrap">
+                    <div className="flex-1 min-w-[150px]"><label className="label">Pagar da conta</label><select name="sourceId" className="input">{sources.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+                    <div className="w-32"><label className="label">Valor</label><input name="amount" type="number" step="0.01" defaultValue={c.toPay.toFixed(2)} className="input" /></div>
+                    <input type="hidden" name="cardId" value={a.id} />
+                    <button className="btn-primary"><CheckCircle2 size={15}/> Pagar fatura</button>
+                  </form>
+                  {c.closed && c.closed.spent > 0 && Math.abs(c.closed.spent - c.toPay) > 0.01 && (
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[var(--muted)] flex-wrap">
+                      <span>Fatura fechada: <span className="font-medium text-[var(--ink2)] money">{brl(c.closed.spent)}</span> • Total no cartão: <span className="font-medium text-[var(--ink2)] money">{brl(c.toPay)}</span></span>
+                      <form action={payInvoice} className="inline">
+                        <input type="hidden" name="cardId" value={a.id} />
+                        <input type="hidden" name="sourceId" value={sources[0].id} />
+                        <input type="hidden" name="amount" value={c.closed.spent.toFixed(2)} />
+                        <button type="submit" className="text-[#8aa30d] dark:text-[#D7F120] hover:underline font-medium">Quitar só fechada ({sources[0].name})</button>
+                      </form>
+                    </div>
+                  )}
+                </div>
               )}
               {c.toPay <= 0 && <div className="relative mt-5 text-sm text-emerald-500 flex items-center gap-2"><CheckCircle2 size={16}/> Nenhuma fatura pendente neste cartão.</div>}
-              <div className="relative mt-4 pt-3 border-t border-[var(--line)] text-xs text-[var(--muted)] flex items-center gap-2"><CalendarClock size={14}/> Os gastos do cartão entram nos ciclos automaticamente pelo dia de fechamento.</div>
+              <details className="relative mt-4 pt-3 border-t border-[var(--line)] text-xs text-[var(--muted)]">
+                <summary className="cursor-pointer select-none font-medium text-[var(--ink2)] hover:text-[var(--ink)]">Ver lançamentos do ciclo ({(c.open?.transactions.length || 0) + (c.closed?.transactions.length || 0)})</summary>
+                <div className="mt-3 space-y-4">
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)] mb-1.5">Fatura aberta ({c.open?.transactions.length || 0})</div>
+                    {c.open && c.open.transactions.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {c.open.transactions.map(t => (
+                          <div key={t.id} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--card2)] px-3 py-2">
+                            <div className="min-w-0 truncate"><span className="text-[var(--muted)] mr-2">{new Date(t.date).toLocaleDateString("pt-BR")}</span><span className="text-[var(--ink)]">{t.description}</span></div>
+                            <span className={`font-semibold money whitespace-nowrap ${t.transferToId === a.id && t.type === "TRANSFER" ? "text-emerald-500" : "text-rose-500"}`}>{t.transferToId === a.id && t.type === "TRANSFER" ? "+ " : "- "}{brl(t.amount)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <div className="text-[var(--muted)] italic">Nenhum lançamento neste ciclo.</div>}
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)] mb-1.5">Fatura fechada ({c.closed?.transactions.length || 0})</div>
+                    {c.closed && c.closed.transactions.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {c.closed.transactions.map(t => (
+                          <div key={t.id} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--card2)] px-3 py-2">
+                            <div className="min-w-0 truncate"><span className="text-[var(--muted)] mr-2">{new Date(t.date).toLocaleDateString("pt-BR")}</span><span className="text-[var(--ink)]">{t.description}</span></div>
+                            <span className={`font-semibold money whitespace-nowrap ${t.transferToId === a.id && t.type === "TRANSFER" ? "text-emerald-500" : "text-rose-500"}`}>{t.transferToId === a.id && t.type === "TRANSFER" ? "+ " : "- "}{brl(t.amount)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <div className="text-[var(--muted)] italic">Nenhum lançamento neste ciclo.</div>}
+                  </div>
+                </div>
+              </details>
+              <div className="relative mt-3 pt-3 border-t border-[var(--line)] text-xs text-[var(--muted)] flex items-center gap-2"><CalendarClock size={14}/> Os gastos do cartão entram nos ciclos automaticamente pelo dia de fechamento.</div>
             </div>
           );
         })}
