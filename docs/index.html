@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kash — Seu dinheiro, sob seu controle.</title>
-  <meta name="description" content="Controle financeiro completo para PC, Android e Google Sheets. Local-first, 100% privado, open source (GPLv3) e sem mensalidade." />
+  <meta name="description" content="Controle financeiro completo para PC. Local-first, 100% privado, open source (GPLv3) e sem mensalidade." />
   <link rel="icon" type="image/svg+xml" href="../public/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -173,7 +173,6 @@
       </a>
       <nav class="nav-links">
         <a href="#recursos">Recursos</a>
-        <a href="#android">Android</a>
         <a href="#planos">Versões &amp; Preços</a>
         <a href="#faq">Dúvidas</a>
       </nav>
@@ -186,10 +185,9 @@
       <div class="container">
         <div class="eyebrow">🚀 Local-first • Open Source GPLv3 • Sem mensalidade</div>
         <h1>Controle financeiro real, sem entregar seus dados para ninguém.</h1>
-        <p>Contas, cartões de crédito, vale-alimentação/refeição, dívidas, modo família, investimentos B3/BTC e DARF em um ecossistema rápido para <strong>PC, Android e Google Sheets</strong>.</p>
+        <p>Contas, cartões de crédito, vale-alimentação/refeição, dívidas, modo família, investimentos B3/BTC e DARF em um ecossistema rápido para <strong>PC</strong>.</p>
         <div class="hero-actions">
-          <a href="#planos" class="btn btn-primary">Ver opções (Grátis &amp; Pronto para usar)</a>
-          <a href="https://github.com/kleberlabs/kash-android/releases/latest" class="btn btn-ghost">⬇ Baixar Kash Android (APK)</a>
+          <a href="#planos" class="btn btn-primary">Ver opções</a>
           <a href="https://github.com/kleberlabs/kash" class="btn btn-ghost">Código no GitHub</a>
         </div>
         <div class="hero-shot">
@@ -233,27 +231,11 @@
           <div class="card">
             <span class="tag">Privacidade</span>
             <h3>Backup AES-256-GCM</h3>
-            <p>Seus dados ficam no seu dispositivo. Exporte e sincronize entre PC e Android com arquivo criptografado <code>.kash.enc</code>.</p>
+            <p>Seus dados ficam no seu dispositivo. Exporte seus backups com arquivo criptografado <code>.kash.enc</code>.</p>
           </div>
         </div>
       </div>
     </section>
-
-    <section id="android">
-      <div class="container">
-        <div class="sec-head">
-          <h2>Kash Android — 100% offline no seu bolso</h2>
-          <p>Zero permissão de INTERNET no manifesto, bloqueio biométrico, tela preta contra prints (<code>FLAG_SECURE</code>) e widget na tela inicial.</p>
-        </div>
-        <div class="phone-grid">
-          <img src="https://raw.githubusercontent.com/kleberlabs/kash-android/main/.github/imagens/inicio.png" alt="Kash Android Início" />
-          <img src="https://raw.githubusercontent.com/kleberlabs/kash-android/main/.github/imagens/transacoes.png" alt="Kash Android Lançamentos" />
-          <img src="https://raw.githubusercontent.com/kleberlabs/kash-android/main/.github/imagens/contas.png" alt="Kash Android Contas" />
-          <img src="https://raw.githubusercontent.com/kleberlabs/kash-android/main/.github/imagens/privacidade.png" alt="Kash Android Privacidade" />
-        </div>
-      </div>
-    </section>
-
     <section id="planos">
       <div class="container">
         <div class="sec-head">
@@ -266,48 +248,26 @@
           <div class="card pricing-card">
             <div>
               <span class="tag">Open Source (GPLv3)</span>
-              <h3>Kash Desktop &amp; Android</h3>
+              <h3>Kash Desktop</h3>
               <div class="price">R$ 0 <small>para sempre</small></div>
-              <p>Para quem já sabe instalar localmente no PC ou baixar o APK direto pelo GitHub.</p>
+              <p>Para instalar localmente no PC.</p>
               <ul class="feat-list">
                 <li>Kash Desktop (Linux, Windows e macOS)</li>
-                <li>Kash Android 100% offline (APK direto)</li>
                 <li>Todas as funções liberadas sem limites</li>
                 <li>10 idiomas + backups AES-256-GCM</li>
               </ul>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px">
-              <a href="https://github.com/kleberlabs/kash-android/releases/latest" class="btn btn-ghost">⬇ Baixar APK Android</a>
               <a href="https://github.com/kleberlabs/kash" class="btn btn-ghost">Abrir no GitHub</a>
             </div>
           </div>
-
-          <!-- Opção 2: Kash Sheets Pronto (Destaque Venda) -->
-          <div class="card pricing-card featured">
-            <div>
-              <span class="tag" style="background:var(--accent-soft);color:var(--accent);border-color:rgba(215,241,32,0.3)">Mais praticidade</span>
-              <h3>Kash Sheets — Pronto em 1 clique</h3>
-              <div class="price">R$ 39,90 <small>pagamento único</small></div>
-              <p>Painel visual completo rodando direto na <strong>sua conta Google Drive</strong>, sem instalar nada no PC.</p>
-              <ul class="feat-list">
-                <li>Link "Fazer uma cópia" pronto para usar</li>
-                <li>100% privado na sua própria conta Google</li>
-                <li>Acessível do PC e do celular pelo navegador</li>
-                <li>Vídeo passo a passo de 5 minutos incluso</li>
-                <li>Atualizações da versão v2.x incluídas</li>
-              </ul>
-            </div>
-            <!-- TROQUE O HREF ABAIXO PELO SEU LINK DA KIWIFY / HOTMART / GUMROAD -->
-            <a id="btn-checkout-sheets" href="#apoio" class="btn btn-primary" onclick="if(this.getAttribute('href')==='#apoio'){alert('Checkout em preparação! Em breve o link direto da Kiwify/Hotmart estará ativo aqui.');}">Quero o Kash Sheets pronto →</a>
-          </div>
-
           <!-- Opção 3: Apoie / Pix -->
           <div class="card pricing-card" id="apoio">
             <div>
               <span class="tag">Apoie o autor</span>
               <h3>Pague um café para o KleberLabs</h3>
               <div class="price">Qualquer valor <small>via Pix</small></div>
-              <p>O Kash economizou tempo ou dinheiro para você? Qualquer apoio ajuda a manter novas versões, APK e melhorias contínuas.</p>
+              <p>O Kash economizou tempo ou dinheiro para você? Qualquer apoio ajuda a manter novas versões e melhorias contínuas.</p>
               <ul class="feat-list">
                 <li>Mantém o projeto independente e sem anúncios</li>
                 <li>Ajuda a custear publicação na Play Store</li>
@@ -335,15 +295,11 @@
         <div class="faq">
           <details class="card">
             <summary>Meus dados financeiros vão para algum servidor de terceiros?</summary>
-            <p>Não. No Kash Desktop tudo fica salvo no SQLite do seu próprio computador. No Kash Android o app nem sequer pede permissão de INTERNET. No Kash Sheets a planilha e o painel rodam exclusivamente na sua própria conta Google Drive.</p>
+            <p>Não. No Kash Desktop tudo fica salvo no SQLite do seu próprio computador.</p>
           </details>
           <details class="card">
             <summary>Preciso pagar mensalidade?</summary>
-            <p>Nunca. O Kash Desktop e o Kash Android são gratuitos e open source (GNU GPLv3). O pacote Kash Sheets pronto é pagamento único, sem recorrência.</p>
-          </details>
-          <details class="card">
-            <summary>Consigo passar meus dados do PC para o Android?</summary>
-            <p>Sim. Os dois usam o mesmo formato de exportação JSON e backup criptografado AES-256-GCM (<code>.kash.enc</code>), sem depender de nuvem.</p>
+            <p>Nunca. O Kash Desktop é gratuito e open source (GNU GPLv3).</p>
           </details>
         </div>
       </div>

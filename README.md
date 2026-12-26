@@ -25,9 +25,8 @@ Controle contas, faturas, parcelas, dívidas, recorrentes, carteira B3/BTC, DARF
 
 <a href="#instalação-rápida"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-141816?style=for-the-badge" alt="Como instalar" height="42" /></a>
 &nbsp;
-<a href="https://kleberlabs.github.io/kash/"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Site%20Oficial%20%26%20Sheets-D7F120?style=for-the-badge&labelColor=141816" alt="Site Oficial" height="42" /></a>
+<a href="https://kleberlabs.github.io/kash/"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Site%20Oficial-D7F120?style=for-the-badge&labelColor=141816" alt="Site Oficial" height="42" /></a>
 &nbsp;
-<a href="https://github.com/kleberlabs/kash-android"><img src="https://img.shields.io/badge/App%20Android%20100%25%20Offline-10b981?style=for-the-badge&logo=android&logoColor=white" alt="App Android" height="42" /></a>
 
 <br /><br />
 
@@ -119,7 +118,6 @@ npm run build
 | Projeto | Plataforma | Foco |
 | :--- | :--- | :--- |
 | **[Kash](https://github.com/kleberlabs/kash)** *(este repo)* | Linux, Windows, macOS & PWA | Central completa local-first + investimentos + DARF + casal |
-| **[Kash Android](https://github.com/kleberlabs/kash-android)** | Android nativo (Kotlin + Compose) | 100% offline (zero permissão `INTERNET`), biometria, `FLAG_SECURE`, widget Glance |
 
 ---
 
