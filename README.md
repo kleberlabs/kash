@@ -25,9 +25,9 @@ Controle contas, faturas, parcelas, dívidas, recorrentes, carteira B3/BTC, DARF
 
 <a href="#instalação-rápida"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-141816?style=for-the-badge" alt="Como instalar" height="42" /></a>
 &nbsp;
-<a href="https://github.com/kleberlabs/kash-android"><img src="https://img.shields.io/badge/App%20Android%20100%25%20Offline-10b981?style=for-the-badge&logo=android&logoColor=white" alt="App Android" height="42" /></a>
+<a href="https://kleberlabs.github.io/kash/"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Site%20Oficial%20%26%20Sheets-D7F120?style=for-the-badge&labelColor=141816" alt="Site Oficial" height="42" /></a>
 &nbsp;
-<a href="./docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Arquitetura-D7F120?style=for-the-badge&labelColor=141816" alt="Arquitetura" height="42" /></a>
+<a href="https://github.com/kleberlabs/kash-android"><img src="https://img.shields.io/badge/App%20Android%20100%25%20Offline-10b981?style=for-the-badge&logo=android&logoColor=white" alt="App Android" height="42" /></a>
 
 <br /><br />
 
