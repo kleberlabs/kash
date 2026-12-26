@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#005CA9"/>
-  <text x="32" y="34" text-anchor="middle" fill="#fff" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="0.5">CAIXA</text>
-  <g fill="#fff">
-    <circle cx="18" cy="44" r="2.4"/><circle cx="27.3" cy="44" r="2.4"/><circle cx="36.7" cy="44" r="2.4"/><circle cx="46" cy="44" r="2.4"/>
+  <rect width="64" height="64" rx="16" fill="#0069B1"/>
+  <g transform="translate(-83.4 11) scale(0.12375)">
+    <path d="M932.4 100.6v138.2s-92.3 77.2-102.2 85.4c-10.5 8.8-24.3 15.1-40.3 15.1h-26.4v-97.6l168.8-141.2Z" fill="#FF8A16"/><path d="M932.4 100.6v138.2s92.3 77.2 102.2 85.4c10.5 8.8 24.3 15.1 40.3 15.1h26.4v-97.6L932.5 100.5ZM830.2 15.2C819.7 6.4 805.9.1 789.9.1h-26.4v97.6l86.2 72.1 82.7-69.1s-92.3-77.2-102.2-85.4z" fill="#fff"/><path d="M1074.8.1c-16 0-29.8 6.3-40.3 15.1-9.8 8.2-102.2 85.4-102.2 85.4l82.7 69.1 86.2-72.1V0h-26.4z" fill="#FF8A16"/>
   </g>
 </svg>
