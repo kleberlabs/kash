@@ -1,6 +1,7 @@
 {
   "name": "kash",
   "version": "0.3.0",
+  "license": "GPL-3.0-only",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",

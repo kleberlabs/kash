@@ -14,7 +14,7 @@
 
 Controle contas, faturas, parcelas, dívidas, recorrentes, carteira B3/BTC, DARF/IRPF e projeção de 12 meses sem nuvem obrigatória. Roda em **Linux, Windows, macOS e celular (PWA/Tailscale)**, em **10 idiomas**.
 
-[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-22c55e?style=flat-square)](./LICENSE)
+[![Licença GPLv3](https://img.shields.io/badge/licen%C3%A7a-GPLv3-22c55e?style=flat-square)](./LICENSE)
 [![Node 20+](https://img.shields.io/badge/node-20%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Next.js 14](https://img.shields.io/badge/next.js-14-111111?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![SQLite Local](https://img.shields.io/badge/banco-SQLite%20local-003B57?style=flat-square&logo=sqlite&logoColor=white)](./prisma/schema.prisma)
@@ -108,7 +108,7 @@ Veja o histórico completo em [CHANGELOG.md](./CHANGELOG.md).
 
 ```bash
 npx tsc --noEmit
-npm test          # 23 grupos de testes unitários (tests/run.mjs)
+npm test          # 25 grupos de testes unitários (tests/run.mjs)
 npm run build
 ```
 
@@ -132,4 +132,4 @@ Encontrou um problema ou quer sugerir uma melhoria?
 
 ## Licença
 
-[MIT](./LICENSE) — Copyright (c) 2026 Kleber (`kleberlabs`).
+[GNU GPLv3](./LICENSE) — Copyright (c) 2026 Kleber (`kleberlabs`). Qualquer modificação distribuída deve permanecer open source sob a mesma licença.
