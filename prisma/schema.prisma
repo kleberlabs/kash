@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("MEMBER") // ADMIN | MEMBER
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships        HouseholdMember[]
+  accountsOwned      Account[]          @relation("AccountOwner")
+  transactionsCreated Transaction[]     @relation("CreatedBy")
+  transactionsPaid   Transaction[]      @relation("PaidBy")
+  splits             TransactionSplit[]
+  sessions           Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Household {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members      HouseholdMember[]
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+  recurring    RecurringRule[]
+  goals        Goal[]
+}
+
+model HouseholdMember {
+  id          String    @id @default(cuid())
+  householdId String
+  userId      String
+  role        String    @default("MEMBER")
+  joinedAt    DateTime  @default(now())
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId])
+}
+
+model Account {
+  id             String    @id @default(cuid())
+  householdId    String
+  ownerId        String?
+  name           String
+  type           String    @default("CHECKING") // CASH | CHECKING | SAVINGS | CREDIT_CARD | INVESTMENT | OTHER
+  initialBalance Float     @default(0)
+  color          String    @default("#1f9d6a")
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  owner        User?         @relation("AccountOwner", fields: [ownerId], references: [id])
+  transactions Transaction[]
+  transfersTo  Transaction[] @relation("TransferTo")
+  recurring    RecurringRule[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  householdId String
+  name        String
+  type        String    @default("EXPENSE") // INCOME | EXPENSE | TRANSFER
+  color       String    @default("#64748b")
+  icon        String    @default("circle")
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  recurring    RecurringRule[]
+}
+
+model Transaction {
+  id              String   @id @default(cuid())
+  householdId     String
+  accountId       String
+  transferToId    String?
+  categoryId      String?
+  createdById     String
+  paidById        String?
+  type            String   // INCOME | EXPENSE | TRANSFER
+  scope           String   @default("SHARED") // PERSONAL | SHARED
+  amount          Float
+  description     String
+  date            DateTime
+  notes           String?
+  tags            String?
+  status          String   @default("CONFIRMED") // PENDING | CONFIRMED
+  splitMode       String   @default("EQUAL") // EQUAL | PERCENT | AMOUNT | FULL_PAYER | FULL_OTHER
+  isReconciled    Boolean  @default(false)
+  recurringRuleId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  household   Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account     Account           @relation(fields: [accountId], references: [id])
+  transferTo  Account?          @relation("TransferTo", fields: [transferToId], references: [id])
+  category    Category?         @relation(fields: [categoryId], references: [id])
+  createdBy   User              @relation("CreatedBy", fields: [createdById], references: [id])
+  paidBy      User?             @relation("PaidBy", fields: [paidById], references: [id])
+  splits      TransactionSplit[]
+  recurringRule RecurringRule?  @relation(fields: [recurringRuleId], references: [id])
+
+  @@index([householdId, date])
+  @@index([accountId])
+  @@index([categoryId])
+}
+
+model TransactionSplit {
+  id            String  @id @default(cuid())
+  transactionId String
+  userId        String
+  amount        Float
+  percent       Float?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id])
+
+  @@unique([transactionId, userId])
+}
+
+model Budget {
+  id          String   @id @default(cuid())
+  householdId String
+  categoryId  String
+  month       String   // YYYY-MM
+  limit       Float
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, categoryId, month])
+}
+
+model RecurringRule {
+  id          String   @id @default(cuid())
+  householdId String
+  accountId   String
+  categoryId  String?
+  type        String   // INCOME | EXPENSE
+  scope       String   @default("SHARED")
+  amount      Float
+  description String
+  dayOfMonth  Int      @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account      Account       @relation(fields: [accountId], references: [id])
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  transactions Transaction[]
+}
+
+model Goal {
+  id          String   @id @default(cuid())
+  householdId String
+  name        String
+  targetAmount Float
+  currentAmount Float   @default(0)
+  deadline    DateTime?
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,15 @@
+services:
+  kash:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - kash_node_modules:/app/node_modules
+      - kash_db:/app/prisma
+    environment:
+      - DATABASE_URL=file:./dev.db
+      - APP_SECRET=troque-isto-para-um-segredo-local-longo
+volumes:
+  kash_node_modules:
+  kash_db:
