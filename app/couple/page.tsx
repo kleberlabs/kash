@@ -7,10 +7,19 @@ import { revalidatePath } from "next/cache";
 import { Users, Plus, Trash2, Scale } from "lucide-react";
 
 const splitLabel: Record<string, string> = {
-  EQUAL: "50/50",
+  EQUAL: "Dividir igual",
   PERCENT: "Percentual",
   FULL_PAYER: "100% quem pagou",
   FULL_OTHER: "100% outro(a)",
+};
+
+const roleLabel: Record<string, string> = {
+  ADMIN: "Admin",
+  MEMBER: "Parceiro(a)",
+  FILHO: "Filho(a)",
+  MAE: "Mãe",
+  PAI: "Pai",
+  FAMILIAR: "Familiar",
 };
 
 async function createSharedExpense(formData: FormData) {
@@ -92,6 +101,7 @@ export default async function CouplePage({ searchParams }: { searchParams: { mon
 
   const memberIds = members.map(mb => mb.userId);
   const nameById = Object.fromEntries(members.map(mb => [mb.userId, mb.user.name]));
+  const roleById = Object.fromEntries(members.map(mb => [mb.userId, roleLabel[mb.role] || mb.role]));
   const settlement = calcSettlement(
     txs.map(t => ({
       amount: t.amount,
@@ -104,14 +114,14 @@ export default async function CouplePage({ searchParams }: { searchParams: { mon
   );
 
   const totalShared = txs.reduce((s, t) => s + t.amount, 0);
-  const a = settlement.balances[0];
-  const b = settlement.balances[1];
   let headline = "Tudo equilibrado neste mês.";
-  if (a && b) {
-    if (a.net > 0.01) headline = `${nameById[b.userId]} deve ${brl(a.net)} para ${nameById[a.userId]}`;
-    else if (b.net > 0.01) headline = `${nameById[a.userId]} deve ${brl(b.net)} para ${nameById[b.userId]}`;
-  } else if (members.length < 2) {
-    headline = "Adicione um segundo membro para calcular o acerto.";
+  if (members.length < 2) {
+    headline = "Adicione mais membros em Configurações para calcular o acerto.";
+  } else if (settlement.transfers.length === 1) {
+    const tr = settlement.transfers[0];
+    headline = `${nameById[tr.from]} deve ${brl(tr.amount)} para ${nameById[tr.to]}`;
+  } else if (settlement.transfers.length > 1) {
+    headline = `${settlement.transfers.length} acertos sugeridos para equilibrar a casa`;
   }
 
   return (
@@ -119,20 +129,26 @@ export default async function CouplePage({ searchParams }: { searchParams: { mon
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
         <div>
           <p className="text-sm font-medium text-[#8aa30d] dark:text-[#D7F120] mb-1">Compartilhado</p>
-          <h1 className="page-title">Acerto do casal</h1>
-          <p className="page-sub">Despesas da casa em {monthLabel(month)} • total {brl(totalShared)}.</p>
+          <h1 className="page-title">Casal &amp; Família</h1>
+          <p className="page-sub">Despesas da casa em {monthLabel(month)} • {members.length} membro(s) • total {brl(totalShared)}.</p>
         </div>
-        <form className="flex items-center gap-2">
-          <input type="month" name="month" defaultValue={month} className="input w-auto" />
-          <button className="btn-ghost" type="submit">Filtrar</button>
-        </form>
+        <div className="flex items-center gap-2 flex-wrap">
+          <a href="/settings#familia" className="btn-ghost">Gerenciar membros →</a>
+          <form className="flex items-center gap-2">
+            <input type="month" name="month" defaultValue={month} className="input w-auto" />
+            <button className="btn-ghost" type="submit">Filtrar</button>
+          </form>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {settlement.balances.map(bal => (
           <div key={bal.userId} className="kpi">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-medium text-[var(--ink)]">{nameById[bal.userId]}</div>
+              <div>
+                <div className="text-sm font-medium text-[var(--ink)]">{nameById[bal.userId]}</div>
+                <div className="text-[11px] text-[var(--muted)]">{roleById[bal.userId]}</div>
+              </div>
               <Users size={16} className="text-[var(--muted)]" />
             </div>
             <div className="mt-3 space-y-1 text-sm">
@@ -151,6 +167,13 @@ export default async function CouplePage({ searchParams }: { searchParams: { mon
             <Scale size={18} className="text-[#8aa30d] dark:text-[#D7F120]" />
           </div>
           <div className="text-xl font-bold text-[var(--ink)] mt-3">{headline}</div>
+          {settlement.transfers.length > 1 && (
+            <ul className="mt-2 space-y-1 text-xs text-[var(--ink2)]">
+              {settlement.transfers.map((tr, i) => (
+                <li key={i}>{nameById[tr.from]} → {nameById[tr.to]}: <span className="font-semibold money">{brl(tr.amount)}</span></li>
+              ))}
+            </ul>
+          )}
           <div className="text-xs text-[var(--muted)] mt-3">Baseado nas despesas com escopo <span className="font-medium text-[var(--ink2)]">Casa</span>.</div>
         </div>
       </div>
@@ -172,7 +195,7 @@ export default async function CouplePage({ searchParams }: { searchParams: { mon
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label">Quem pagou</label><select name="paidById" className="input" defaultValue={user.id}>{members.map(mb => <option key={mb.userId} value={mb.userId}>{mb.user.name}</option>)}</select></div>
-              <div><label className="label">Rateio</label><select name="splitMode" className="input" defaultValue="EQUAL"><option value="EQUAL">50/50</option><option value="FULL_PAYER">100% quem pagou</option><option value="FULL_OTHER">100% outro(a)</option></select></div>
+              <div><label className="label">Rateio</label><select name="splitMode" className="input" defaultValue="EQUAL"><option value="EQUAL">{members.length > 2 ? `Dividir igual (${members.length})` : "50/50"}</option><option value="FULL_PAYER">100% quem pagou</option><option value="FULL_OTHER">100% outro(a)</option></select></div>
             </div>
             <div><label className="label">Conta</label><select name="accountId" className="input" required>{accounts.map(acc => <option key={acc.id} value={acc.id}>{acc.name}</option>)}</select></div>
             <div><label className="label">Categoria</label><select name="categoryId" className="input"><option value="">Sem categoria</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>

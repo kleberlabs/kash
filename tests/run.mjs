@@ -365,4 +365,40 @@ assert.equal(t("en", "nav.debts"), "Debts");
 assert.equal(t("es", "nav.debts"), "Deudas");
 assert.equal(t("ja", "nav.investments"), "投資");
 
-console.log("OK: 23 grupos de testes (parse, parcelas, perguntas, insights unificados, faturas, limite, projeção, reserva, skips, casal, dívidas, impostos/DARF, proventos/sync, bola de neve, importação, backup, AES-256, i18n 10 idiomas, regras) passaram.");
+// 24. criação de contas e cartões por frase (Central de Comando)
+const { parseQuickAccountPhrase } = loadTs("quickAccount.ts");
+const qCard1 = parseQuickAccountPhrase("cartão crédito santander limite 20k vence dia 05");
+assert.ok(qCard1);
+assert.equal(qCard1.type, "CREDIT_CARD");
+assert.equal(qCard1.icon, "santander");
+assert.equal(qCard1.name, "Santander Cartão");
+assert.equal(qCard1.creditLimit, 20000);
+assert.equal(qCard1.dueDay, 5);
+const qCard2 = parseQuickAccountPhrase("cartao santander limite 20 mil fecha dia 28 vence dia 05");
+assert.equal(qCard2.creditLimit, 20000);
+assert.equal(qCard2.closingDay, 28);
+assert.equal(qCard2.dueDay, 5);
+const qAcc1 = parseQuickAccountPhrase("conta caixa cc");
+assert.ok(qAcc1);
+assert.equal(qAcc1.type, "CHECKING");
+assert.equal(qAcc1.icon, "caixa");
+assert.equal(qAcc1.name, "Caixa Conta");
+const qAcc2 = parseQuickAccountPhrase("conta poupanca inter saldo 5k");
+assert.equal(qAcc2.type, "SAVINGS");
+assert.equal(qAcc2.icon, "inter");
+assert.equal(qAcc2.initialBalance, 5000);
+// não pode confundir com lançamentos ou fatura
+assert.equal(parseQuickAccountPhrase("mercado 85,90 cartao nubank"), null);
+assert.equal(parseQuickAccountPhrase("paguei fatura 1200 nubank"), null);
+assert.equal(parseQuickAccountPhrase("uber 24 pix"), null);
+
+// 25. acerto familiar com 3+ membros
+const famSettlement = calcSettlement([
+  { amount: 300, paidById: "u1", scope: "SHARED", type: "EXPENSE", splits: calcSplits({ mode: "EQUAL", amount: 300, memberIds: ["u1", "u2", "u3"] }) },
+], ["u1", "u2", "u3"]);
+assert.equal(famSettlement.balances[0].net, 200);
+assert.equal(famSettlement.transfers.length, 2);
+assert.equal(famSettlement.transfers[0].amount, 100);
+assert.equal(famSettlement.transfers[0].to, "u1");
+
+console.log("OK: 25 grupos de testes (parse, criar contas/cartões, parcelas, perguntas, insights unificados, faturas, limite, projeção, reserva, skips, casal/família, dívidas, impostos/DARF, proventos/sync, bola de neve, importação, backup, AES-256, i18n 10 idiomas, regras) passaram.");

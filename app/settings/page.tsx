@@ -14,6 +14,80 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
+async function updateHouseholdName(formData: FormData) {
+  "use server";
+  const user = await requireUser();
+  const hh = await getHouseholdForUser(user.id);
+  if (!hh) return;
+  const name = String(formData.get("name") || "").trim();
+  if (!name) return;
+  await prisma.household.update({ where: { id: hh.id }, data: { name } });
+  revalidatePath("/settings");
+  revalidatePath("/couple");
+}
+
+async function renameMember(formData: FormData) {
+  "use server";
+  const user = await requireUser();
+  const hh = await getHouseholdForUser(user.id);
+  if (!hh) return;
+  const memberUserId = String(formData.get("memberUserId") || "");
+  const name = String(formData.get("name") || "").trim();
+  const role = String(formData.get("role") || "").trim();
+  if (!memberUserId || !name) return;
+  const membership = await prisma.householdMember.findFirst({ where: { householdId: hh.id, userId: memberUserId } });
+  if (!membership) return;
+  await prisma.user.update({ where: { id: memberUserId }, data: { name } });
+  if (role && membership.role !== "ADMIN") {
+    await prisma.householdMember.update({ where: { id: membership.id }, data: { role } });
+  }
+  revalidatePath("/settings");
+  revalidatePath("/couple");
+  revalidatePath("/transactions");
+  revalidatePath("/dashboard");
+}
+
+async function addFamilyMember(formData: FormData) {
+  "use server";
+  const user = await requireUser();
+  const hh = await getHouseholdForUser(user.id);
+  if (!hh) return;
+  const name = String(formData.get("name") || "").trim();
+  const role = String(formData.get("role") || "FAMILIAR").trim() || "FAMILIAR";
+  if (!name) return;
+  const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "") || "membro";
+  const email = `${slug}.${Date.now().toString(36)}@local`;
+  const created = await prisma.user.create({
+    data: {
+      name,
+      email,
+      passwordHash: await hashPassword("123456"),
+      role: "MEMBER",
+    },
+  });
+  await prisma.householdMember.create({
+    data: { householdId: hh.id, userId: created.id, role },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/couple");
+  revalidatePath("/transactions");
+}
+
+async function removeFamilyMember(formData: FormData) {
+  "use server";
+  const user = await requireUser();
+  const hh = await getHouseholdForUser(user.id);
+  if (!hh) return;
+  const membershipId = String(formData.get("membershipId") || "");
+  if (!membershipId) return;
+  const membership = await prisma.householdMember.findFirst({ where: { id: membershipId, householdId: hh.id } });
+  if (!membership || membership.userId === user.id) return;
+  await prisma.householdMember.delete({ where: { id: membership.id } });
+  revalidatePath("/settings");
+  revalidatePath("/couple");
+  revalidatePath("/transactions");
+}
+
 async function updatePassword(formData: FormData) {
   "use server";
   const user = await requireUser();
@@ -46,12 +120,57 @@ export default async function SettingsPage() {
     <AppShell userName={user.name}>
       <div className="mb-6"><h1 className="text-2xl font-bold">Configurações</h1><p className="text-[var(--muted)] text-sm">Segurança local, backup automático e restauração.</p></div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="card p-5">
-          <h2 className="font-semibold mb-4">Casa / perfil</h2>
-          <div className="text-sm"><span className="text-[var(--muted)]">Nome:</span> <span className="font-medium">{hh?.name || "—"}</span></div>
-          <div className="mt-4">
-            <div className="text-sm text-[var(--muted)] mb-2">Membros</div>
-            <ul className="space-y-2">{members.map(m => <li key={m.id} className="text-sm flex justify-between"><span>{m.user.name}</span><span className="text-[var(--muted)]">{m.user.email} • {m.role}</span></li>)}</ul>
+        <div id="familia" className="card p-5">
+          <h2 className="font-semibold mb-1">Casa &amp; Família</h2>
+          <p className="text-xs text-[var(--muted)] mb-4">Renomeie o parceiro(a) ou adicione filhos, mãe, pai e outros membros da casa.</p>
+          <form action={updateHouseholdName} className="flex gap-2 mb-5">
+            <input name="name" defaultValue={hh?.name || "Minha Casa"} className="input flex-1" placeholder="Nome da casa" required />
+            <button type="submit" className="btn-ghost whitespace-nowrap">Salvar casa</button>
+          </form>
+
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)] mb-2">Membros ({members.length})</div>
+          <div className="space-y-2.5 mb-5">
+            {members.map(m => (
+              <div key={m.id} className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--card2)] border border-[var(--line)] flex-wrap">
+                <form action={renameMember} className="flex items-center gap-2 flex-1 min-w-[220px]">
+                  <input type="hidden" name="memberUserId" value={m.userId} />
+                  <input name="name" defaultValue={m.user.name} className="input !py-1.5 text-sm flex-1 min-w-[120px]" required />
+                  {m.role === "ADMIN" ? (
+                    <span className="pill text-[11px] whitespace-nowrap">Admin</span>
+                  ) : (
+                    <select name="role" defaultValue={m.role} className="input !py-1.5 text-xs w-auto">
+                      <option value="MEMBER">Parceiro(a)</option>
+                      <option value="FILHO">Filho(a)</option>
+                      <option value="MAE">Mãe</option>
+                      <option value="PAI">Pai</option>
+                      <option value="FAMILIAR">Familiar</option>
+                    </select>
+                  )}
+                  <button type="submit" className="btn-ghost !py-1.5 !px-2.5 text-xs whitespace-nowrap">Salvar</button>
+                </form>
+                {m.userId !== user.id && (
+                  <form action={removeFamilyMember}>
+                    <input type="hidden" name="membershipId" value={m.id} />
+                    <button type="submit" className="px-2 py-1.5 rounded-lg text-xs text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500">Remover</button>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4 border-t border-[var(--line)]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)] mb-2">Adicionar membro</div>
+            <form action={addFamilyMember} className="flex gap-2 flex-wrap">
+              <input name="name" className="input flex-1 min-w-[140px]" placeholder="Ex.: Ana, Filho, Mãe..." required />
+              <select name="role" defaultValue="FILHO" className="input w-auto">
+                <option value="MEMBER">Parceiro(a)</option>
+                <option value="FILHO">Filho(a)</option>
+                <option value="MAE">Mãe</option>
+                <option value="PAI">Pai</option>
+                <option value="FAMILIAR">Familiar</option>
+              </select>
+              <button type="submit" className="btn-primary whitespace-nowrap">Adicionar</button>
+            </form>
           </div>
         </div>
 
@@ -93,7 +212,7 @@ export default async function SettingsPage() {
               <ul className="text-xs text-[var(--muted)] space-y-1">{backups.map(b => <li key={b} className="font-mono">{b}</li>)}</ul>
             </div>
           )}
-          <p className="text-xs text-[var(--muted)] mt-4">Dica (Carteirada/Finora): faça backup antes de importar lote grande. Para restaurar, feche o app e substitua o <code>dev.db</code> pelo backup.</p>
+          <p className="text-xs text-[var(--muted)] mt-4">Dica: faça backup antes de importar um lote grande. Para restaurar, feche o app e substitua o <code>dev.db</code> pelo backup.</p>
         </div>
 
         <div className="card p-5 xl:col-span-2">

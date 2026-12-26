@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, getHouseholdForUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { parseQuickPhrase } from "@/lib/quickAdd";
+import { parseQuickAccountPhrase } from "@/lib/quickAccount";
 import { isQuestion, answerQuestion } from "@/lib/command";
 import { findRuleMatch } from "@/lib/categorize";
 import { summarizeCards, dueLabel } from "@/lib/cards";
@@ -76,6 +77,37 @@ export async function POST(req: Request) {
 
   if (isQuestion(phrase)) {
     return NextResponse.json({ ok:true, mode:"answer", answer: answerQuestion(phrase, ctx) });
+  }
+
+  // criar conta ou cartao por comando: "cartão crédito santander limite 20k vence dia 05", "conta caixa cc"
+  const quickAcc = parseQuickAccountPhrase(phrase);
+  if (quickAcc) {
+    const created = await prisma.account.create({
+      data: {
+        householdId: hh.id,
+        name: quickAcc.name,
+        type: quickAcc.type,
+        icon: quickAcc.icon,
+        color: quickAcc.color,
+        initialBalance: quickAcc.initialBalance,
+        creditLimit: quickAcc.creditLimit,
+        closingDay: quickAcc.closingDay,
+        dueDay: quickAcc.dueDay,
+      },
+    });
+    revalidatePath("/accounts"); revalidatePath("/cards"); revalidatePath("/dashboard"); revalidatePath("/transactions"); revalidatePath("/projection");
+    const details: string[] = [];
+    if (quickAcc.creditLimit) details.push(`Limite ${brl(quickAcc.creditLimit)}`);
+    if (quickAcc.initialBalance) details.push(`Saldo inicial ${brl(quickAcc.initialBalance)}`);
+    if (quickAcc.closingDay) details.push(`Fecha dia ${quickAcc.closingDay}`);
+    if (quickAcc.dueDay) details.push(`Vence dia ${quickAcc.dueDay}`);
+    const kindLabel = quickAcc.type === "CREDIT_CARD" ? "Cartão criado" : "Conta criada";
+    return NextResponse.json({
+      ok: true,
+      mode: "created",
+      accountId: created.id,
+      message: `${kindLabel}: ${created.name}${details.length ? ` • ${details.join(" • ")}` : ""}`,
+    });
   }
 
   const parsed = parseQuickPhrase(phrase, { categories, accounts });
