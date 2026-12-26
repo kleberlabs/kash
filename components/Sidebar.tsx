@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutDashboard, ArrowLeftRight, Wallet, Tags, PiggyBank, Repeat, Users, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, Wallet, Tags, PiggyBank, Repeat, Users, Settings, LogOut, Target, Upload } from "lucide-react";
 
 const items = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -8,8 +8,9 @@ const items = [
   { href: "/categories", label: "Categorias", icon: Tags },
   { href: "/budgets", label: "Orçamento", icon: PiggyBank },
   { href: "/recurring", label: "Recorrentes", icon: Repeat },
+  { href: "/goals", label: "Metas", icon: Target },
   { href: "/couple", label: "Acerto do casal", icon: Users },
-  { href: "/import", label: "Importar/Exportar", icon: ArrowLeftRight },
+  { href: "/import", label: "Importar/Exportar", icon: Upload },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];
 
