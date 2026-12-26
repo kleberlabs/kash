@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -e
-DIR="/home/kleber/Área de trabalho/Kash"
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DB="$DIR/prisma/dev.db"
 OUTDIR="$HOME/Backups/kash"
 mkdir -p "$OUTDIR"

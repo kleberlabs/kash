@@ -29,6 +29,10 @@ Controle contas, faturas, parcelas, dívidas, recorrentes, carteira B3/BTC, DARF
 &nbsp;
 <a href="./docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Arquitetura-D7F120?style=for-the-badge&labelColor=141816" alt="Arquitetura" height="42" /></a>
 
+<br /><br />
+
+<img src=".github/imagens/dashboard.png" alt="Kash — Visão geral com dados fictícios" width="100%" />
+
 </div>
 
 ---
@@ -47,7 +51,7 @@ npm run db:seed
 npm run build && npm run start
 ```
 
-Abra **http://localhost:3000** e entre com `kleber@local` / `Kash@Local2026!` *(troque a senha em **Configurações** logo no primeiro acesso)*.
+Abra **http://localhost:3000** e entre com `demo@kash.local` / `Kash@Local2026!` *(troque a senha em **Configurações** logo no primeiro acesso)*.
 
 > **Atalhos prontos por sistema operacional (em `scripts/`):**
 > - **Linux:** `bash scripts/abrir-kash.sh` · Widget: `bash scripts/abrir-kash-widget.sh` · Rede/Tailscale: `bash scripts/abrir-kash-rede.sh`
@@ -75,6 +79,18 @@ Seu banco não é apagado — apenas recebe novas colunas e tabelas.
 - **Investimentos (`/investments`):** B3, FIIs, ETFs, renda fixa e BTC com fita de cotações, **calendário de proventos com sincronização (Brapi)**, régua de renda, **Simulador Efeito Bola de Neve**, **Impostos (DARF) & Resumo IRPF** e edição manual.
 - **Widget Desktop (`/widget`) & Alertas Linux:** janela compacta flutuante com resumo do patrimônio/faturas/DARF e notificação nativa desktop via `scripts/notificar-kash.sh` (`notify-send`).
 - **Privacidade, Backups & Aparência:** `bcryptjs` + cookie `httpOnly`, bloqueio por inatividade, modo privacidade (borra valores), **backup criptografado AES-256-GCM (`.kash.enc`)**, exportação JSON (`schemaVersion: 1`), tema claro/escuro, **6 paletas** e **10 idiomas**.
+
+---
+
+## Telas do sistema *(dados fictícios)*
+
+| Contas & Cartões | Investimentos, Proventos & DARF |
+| :---: | :---: |
+| <img src=".github/imagens/accounts.png" alt="Contas e cartões" width="100%" /> | <img src=".github/imagens/investments.png" alt="Investimentos" width="100%" /> |
+
+<p align="center">
+  <img src=".github/imagens/debts.png" alt="Dívidas e financiamentos" width="90%" />
+</p>
 
 ---
 

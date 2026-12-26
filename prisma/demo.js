@@ -14,7 +14,7 @@ async function main() {
   const now = new Date();
   const d = (day) => new Date(now.getFullYear(), now.getMonth(), Math.min(day, 28));
   const items = [
-    { type:'INCOME', scope:'SHARED', amount:4500, description:'Salário Kleber', date:d(5), accountId:acc('Banco'), categoryId:cat('Salário'), paidById:u1.userId, splitMode:'EQUAL' },
+    { type:'INCOME', scope:'SHARED', amount:4500, description:'Salário Alex', date:d(5), accountId:acc('Banco'), categoryId:cat('Salário'), paidById:u1.userId, splitMode:'EQUAL' },
     { type:'INCOME', scope:'SHARED', amount:3200, description:'Salário Parceira(o)', date:d(5), accountId:acc('Banco'), categoryId:cat('Salário'), paidById:u2.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'SHARED', amount:1800, description:'Aluguel', date:d(10), accountId:acc('Banco'), categoryId:cat('Moradia'), paidById:u1.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'SHARED', amount:650, description:'Mercado do mês', date:d(8), accountId:acc('Cartão'), categoryId:cat('Mercado'), paidById:u2.userId, splitMode:'EQUAL' },

@@ -50,7 +50,7 @@ async function main() {
 
   const txs = [
     // incomes
-    { type:'INCOME', scope:'SHARED', amount:5200, description:'Salário Kleber', date:d(5), account:acc('Itaú'), category:cat('Salário'), paidBy:u1.userId, splitMode:'EQUAL' },
+    { type:'INCOME', scope:'SHARED', amount:5200, description:'Salário Alex', date:d(5), account:acc('Itaú'), category:cat('Salário'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'INCOME', scope:'SHARED', amount:3800, description:'Salário Parceira(o)', date:d(5), account:acc('Nubank'), category:cat('Salário'), paidBy:u2.userId, splitMode:'EQUAL' },
     { type:'INCOME', scope:'PERSONAL', amount:950, description:'Freela site cliente', date:d(18), account:acc('Nubank'), category:cat('Freelance'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'INCOME', scope:'PERSONAL', amount:120, description:'Rendimento poupança', date:d(2), account:acc('Caixa Poupança'), category:cat('Rendimentos'), paidBy:u1.userId, splitMode:'EQUAL' },
@@ -74,7 +74,7 @@ async function main() {
     { type:'EXPENSE', scope:'SHARED', amount:210.00, description:'Manutenção casa (encanador)', date:d(16), account:acc('Itaú'), category:cat('Moradia'), paidBy:u1.userId, splitMode:'EQUAL' },
 
     // personal expenses
-    { type:'EXPENSE', scope:'PERSONAL', amount:79.90, description:'Academia Kleber', date:d(2), account:acc('Nubank'), category:cat('Saúde'), paidBy:u1.userId, splitMode:'EQUAL' },
+    { type:'EXPENSE', scope:'PERSONAL', amount:79.90, description:'Academia Alex', date:d(2), account:acc('Nubank'), category:cat('Saúde'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'PERSONAL', amount:55.00, description:'Corte de cabelo', date:d(13), account:acc('Carteira'), category:cat('Pessoal'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'PERSONAL', amount:149.90, description:'Curso online', date:d(17), account:acc('Itaú Cartão'), category:cat('Educação'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'PERSONAL', amount:65.00, description:'Presente amiga (Parceira)', date:d(19), account:acc('Nubank Cartão'), category:cat('Compras'), paidBy:u2.userId, splitMode:'EQUAL' },
@@ -82,7 +82,7 @@ async function main() {
     { type:'EXPENSE', scope:'PERSONAL', amount:42.00, description:'Café/lanches trabalho', date:d(23), account:acc('Carteira'), category:cat('Alimentação fora'), paidBy:u1.userId, splitMode:'EQUAL' },
 
     // previous month for history
-    { type:'INCOME', scope:'SHARED', amount:5200, description:'Salário Kleber (mês anterior)', date:dm(-1,5), account:acc('Itaú'), category:cat('Salário'), paidBy:u1.userId, splitMode:'EQUAL' },
+    { type:'INCOME', scope:'SHARED', amount:5200, description:'Salário Alex (mês anterior)', date:dm(-1,5), account:acc('Itaú'), category:cat('Salário'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'INCOME', scope:'SHARED', amount:3800, description:'Salário Parceira(o) (mês anterior)', date:dm(-1,5), account:acc('Nubank'), category:cat('Salário'), paidBy:u2.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'SHARED', amount:1850, description:'Aluguel (mês anterior)', date:dm(-1,10), account:acc('Itaú'), category:cat('Moradia'), paidBy:u1.userId, splitMode:'EQUAL' },
     { type:'EXPENSE', scope:'SHARED', amount:920, description:'Mercado (mês anterior)', date:dm(-1,7), account:acc('Nubank Cartão'), category:cat('Mercado'), paidBy:u2.userId, splitMode:'EQUAL' },
@@ -135,7 +135,7 @@ async function main() {
     { description:'Internet', type:'EXPENSE', scope:'SHARED', amount:129.99, dayOfMonth:8, account:acc('Nubank'), category:cat('Assinaturas') },
     { description:'Energia', type:'EXPENSE', scope:'SHARED', amount:190, dayOfMonth:12, account:acc('Nubank'), category:cat('Moradia') },
     { description:'Streaming', type:'EXPENSE', scope:'SHARED', amount:59.90, dayOfMonth:3, account:acc('Nubank Cartão'), category:cat('Assinaturas') },
-    { description:'Salário Kleber', type:'INCOME', scope:'SHARED', amount:5200, dayOfMonth:5, account:acc('Itaú'), category:cat('Salário') },
+    { description:'Salário Alex', type:'INCOME', scope:'SHARED', amount:5200, dayOfMonth:5, account:acc('Itaú'), category:cat('Salário') },
     { description:'Salário Parceira(o)', type:'INCOME', scope:'SHARED', amount:3800, dayOfMonth:5, account:acc('Nubank'), category:cat('Salário') },
   ];
   for (const r of recurring) {

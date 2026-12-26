@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -e
-export DIR="/home/kleber/Área de trabalho/Kash"
+export DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$DIR"
 
 # Garante servidor ativo

@@ -83,9 +83,9 @@ export default async function SettingsPage() {
           <div className="mt-4 p-4 bg-[var(--card2)] rounded-xl text-sm text-[var(--ink2)]">
             <div className="font-medium mb-1">Backup automático (Linux Mint)</div>
             <p className="text-xs text-[var(--muted)] mb-2">Agende o script <code>scripts/auto-backup.sh</code> (mantém os últimos 30 backups em <code>~/Backups/kash</code>). Ex.: <code>crontab -e</code> e adicione:</p>
-            <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 20 * * * /home/kleber/Área\ de\ trabalho/Kash/scripts/auto-backup.sh &gt;&gt; ~/Backups/kash/auto.log 2&gt;&amp;1</pre>
+            <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 20 * * * /caminho/para/kash/scripts/auto-backup.sh &gt;&gt; ~/Backups/kash/auto.log 2&gt;&amp;1</pre>
             <p className="text-xs text-[var(--muted)] mt-3 mb-2">Para receber <strong>alertas nativos no desktop Linux</strong> (vencimentos, dívidas e proventos do dia via <code>notify-send</code>) todo dia às 9h:</p>
-            <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 9 * * * /home/kleber/Área\ de\ trabalho/Kash/scripts/notificar-kash.sh</pre>
+            <pre className="text-xs bg-[var(--card)] p-2 rounded border overflow-auto">0 9 * * * /caminho/para/kash/scripts/notificar-kash.sh</pre>
           </div>
           {backups.length > 0 && (
             <div>
