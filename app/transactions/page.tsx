@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { brl, monthKey } from "@/lib/format";
 import { revalidatePath } from "next/cache";
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CheckCircle2, Circle, Pencil, Trash2, Search, Plus, Wallet } from "lucide-react";
 
 async function saveTransaction(formData: FormData) {
   "use server";
@@ -71,12 +72,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   ]);
   const filtered = transactions.filter(t => {
     if (typeFilter && t.type !== typeFilter) return false;
-    if (q && !`${t.description} ${t.category?.name||""} ${t.account.name}`.toLowerCase().includes(q)) return false;
+    if (q && !`${t.description} ${t.category?.name||""} ${t.account.name} ${(t as any).notes||""}`.toLowerCase().includes(q)) return false;
     return true;
   });
   const editing = editId ? transactions.find(t => t.id === editId) : null;
   const totalIncome = filtered.filter(t=>t.type==="INCOME").reduce((s,t)=>s+t.amount,0);
   const totalExpense = filtered.filter(t=>t.type==="EXPENSE").reduce((s,t)=>s+t.amount,0);
+  const hasFilters = !!(q || typeFilter);
 
   return (
     <AppShell userName={user.name}>
@@ -84,85 +86,236 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div>
           <p className="text-sm font-medium text-brand-700 mb-1">Movimentações</p>
           <h1 className="page-title">Transações</h1>
-          <p className="page-sub">Registre entradas, saídas e transferências do mês.</p>
+          <p className="page-sub">Registre entradas, saídas e transferências. Tudo fica salvo localmente.</p>
         </div>
-        <form className="flex items-center gap-2 flex-wrap">
-          <input type="month" name="month" defaultValue={month} className="input w-auto" />
-          <input name="q" defaultValue={searchParams.q||""} placeholder="Buscar..." className="input w-40" />
-          <select name="type" defaultValue={typeFilter} className="input w-auto"><option value="">Todos tipos</option><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option><option value="TRANSFER">Transferência</option></select>
-          <button className="btn-ghost" type="submit">Filtrar</button>
-        </form>
+        <div className="flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2 rounded-2xl bg-white border border-[var(--line)] px-3 py-2 shadow-card text-sm text-stone-500">
+            <Wallet size={16} className="text-brand-600" />
+            <span>{filtered.length} lançamentos</span>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="kpi"><div className="text-sm text-stone-500">Receitas (filtro)</div><div className="text-2xl font-bold text-emerald-700 money mt-2">{brl(totalIncome)}</div></div>
-        <div className="kpi"><div className="text-sm text-stone-500">Despesas (filtro)</div><div className="text-2xl font-bold text-rose-700 money mt-2">{brl(totalExpense)}</div></div>
-        <div className="kpi"><div className="text-sm text-stone-500">Resultado (filtro)</div><div className={`text-2xl font-bold money mt-2 ${totalIncome-totalExpense>=0?"text-emerald-700":"text-rose-700"}`}>{brl(totalIncome-totalExpense)}</div></div>
+        <div className="kpi">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm text-stone-500">Receitas (filtro)</div>
+              <div className="text-2xl font-bold text-emerald-700 money mt-2">{brl(totalIncome)}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><ArrowUpRight size={18}/></div>
+          </div>
+        </div>
+        <div className="kpi">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm text-stone-500">Despesas (filtro)</div>
+              <div className="text-2xl font-bold text-rose-700 money mt-2">{brl(totalExpense)}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><ArrowDownLeft size={18}/></div>
+          </div>
+        </div>
+        <div className="kpi">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm text-stone-500">Resultado (filtro)</div>
+              <div className={`text-2xl font-bold money mt-2 ${totalIncome-totalExpense>=0?"text-emerald-700":"text-rose-700"}`}>{brl(totalIncome-totalExpense)}</div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><ArrowLeftRight size={18}/></div>
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold">{editing ? "Editar transação" : "Nova transação"}</h2>
-            {editing && <a href={`/transactions?month=${month}`} className="text-xs text-stone-500 hover:underline">Cancelar edição</a>}
+      <div className="card p-4 mb-6">
+        <form className="flex items-end gap-3 flex-wrap">
+          <div>
+            <label className="label">Mês</label>
+            <input type="month" name="month" defaultValue={month} className="input w-auto min-w-[170px]" />
           </div>
-          <form action={saveTransaction} className="space-y-3">
+          <div className="flex-1 min-w-[220px]">
+            <label className="label">Buscar</label>
+            <div className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+              <input name="q" defaultValue={searchParams.q||""} placeholder="Descrição, categoria ou conta..." className="input pl-9" />
+            </div>
+          </div>
+          <div>
+            <label className="label">Tipo</label>
+            <select name="type" defaultValue={typeFilter} className="input w-auto min-w-[170px]">
+              <option value="">Todos os tipos</option>
+              <option value="EXPENSE">Despesa</option>
+              <option value="INCOME">Receita</option>
+              <option value="TRANSFER">Transferência</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="btn-primary" type="submit">Aplicar filtros</button>
+            {hasFilters && <a href={`/transactions?month=${month}`} className="btn-ghost">Limpar</a>}
+          </div>
+        </form>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
+        <div className="card p-5 h-fit xl:sticky xl:top-6">
+          <div className="flex items-start justify-between gap-3 mb-5">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full mb-3">
+                <Plus size={14} /> {editing ? "Editando" : "Lançamento rápido"}
+              </div>
+              <h2 className="font-semibold text-lg text-ink">{editing ? "Editar transação" : "Nova transação"}</h2>
+              <p className="text-sm text-stone-500 mt-1">Preencha os dados e salve. Para transferências, escolha a conta destino.</p>
+            </div>
+            {editing && <a href={`/transactions?month=${month}`} className="text-xs text-stone-500 hover:text-stone-800 underline">Cancelar</a>}
+          </div>
+
+          <form action={saveTransaction} className="space-y-4">
             <input type="hidden" name="id" value={editing?.id || ""} />
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Tipo</label>
+              <div>
+                <label className="label">Tipo</label>
                 <select name="type" className="input" defaultValue={editing?.type || "EXPENSE"}>
-                  <option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option><option value="TRANSFER">Transferência</option>
-                </select></div>
-              <div><label className="label">Data</label><input name="date" type="date" defaultValue={editing ? new Date(editing.date).toISOString().slice(0,10) : new Date().toISOString().slice(0,10)} className="input" required /></div>
+                  <option value="EXPENSE">Despesa</option>
+                  <option value="INCOME">Receita</option>
+                  <option value="TRANSFER">Transferência</option>
+                </select>
+              </div>
+              <div>
+                <label className="label">Data</label>
+                <input name="date" type="date" defaultValue={editing ? new Date(editing.date).toISOString().slice(0,10) : new Date().toISOString().slice(0,10)} className="input" required />
+              </div>
             </div>
-            <div><label className="label">Descrição</label><input name="description" className="input" placeholder="Ex.: Mercado, aluguel, salário" defaultValue={editing?.description||""} required /></div>
+
+            <div>
+              <label className="label">Descrição</label>
+              <input name="description" className="input" placeholder="Ex.: Mercado, aluguel, salário" defaultValue={editing?.description||""} required />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Valor (R$)</label><input name="amount" type="number" step="0.01" min="0.01" className="input" defaultValue={editing?.amount ?? ""} required /></div>
-              <div><label className="label">Conta</label><select name="accountId" className="input" defaultValue={editing?.accountId} required>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+              <div>
+                <label className="label">Valor (R$)</label>
+                <input name="amount" type="number" step="0.01" min="0.01" className="input" defaultValue={editing?.amount ?? ""} required placeholder="0,00" />
+              </div>
+              <div>
+                <label className="label">Conta</label>
+                <select name="accountId" className="input" defaultValue={editing?.accountId} required>
+                  {accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
             </div>
-            <div><label className="label">Categoria</label><select name="categoryId" className="input" defaultValue={editing?.categoryId||""}><option value="">Sem categoria</option>{categories.map(c=><option key={c.id} value={c.id}>{c.type === "INCOME" ? "↑" : "↓"} {c.name}</option>)}</select></div>
-            <div><label className="label">Conta destino (só transferência)</label><select name="transferToId" className="input" defaultValue={editing?.transferToId||""}><option value="">—</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
-            <div><label className="label">Observação (opcional)</label><input name="notes" className="input" defaultValue={(editing as any)?.notes || ""} placeholder="Ex.: parcela 1/3, reembolso..." /></div>
-            <button className="btn-primary w-full justify-center" type="submit">{editing ? "Salvar alterações" : "Salvar transação"}</button>
+
+            <div>
+              <label className="label">Categoria</label>
+              <select name="categoryId" className="input" defaultValue={editing?.categoryId||""}>
+                <option value="">Sem categoria</option>
+                {categories.map(c=><option key={c.id} value={c.id}>{c.type === "INCOME" ? "↑" : "↓"} {c.name}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label className="label">Conta destino (só transferência)</label>
+              <select name="transferToId" className="input" defaultValue={editing?.transferToId||""}>
+                <option value="">—</option>
+                {accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label className="label">Observação (opcional)</label>
+              <input name="notes" className="input" defaultValue={(editing as any)?.notes || ""} placeholder="Ex.: parcela 1/3, reembolso..." />
+            </div>
+
+            <button className="btn-primary w-full justify-center !py-3" type="submit">{editing ? "Salvar alterações" : "Salvar transação"}</button>
           </form>
-          <p className="text-xs text-stone-400 mt-3">Dica: use “Transferência” para mover saldo entre contas sem contar como despesa.</p>
+
+          <div className="mt-4 p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-500">
+            Dica: use <span className="font-medium text-stone-700">Transferência</span> para mover saldo entre contas sem contar como despesa.
+          </div>
         </div>
 
-        <div className="card p-5 xl:col-span-2 overflow-auto">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold">Lançamentos ({filtered.length})</h2>
-            <div className="text-xs text-stone-400">Editar para alterar • ✓ para conciliar</div>
+        <div className="card p-5 overflow-hidden">
+          <div className="flex items-start justify-between gap-4 mb-4 flex-wrap">
+            <div>
+              <h2 className="font-semibold text-lg text-ink">Lançamentos</h2>
+              <p className="text-sm text-stone-500 mt-1">{filtered.length} transação(ões) neste filtro • clique em ✓ para conciliar</p>
+            </div>
+            <div className="text-xs text-stone-400 bg-stone-50 border border-stone-200 rounded-full px-3 py-1.5">Mês: {month}</div>
           </div>
-          <table className="table">
-            <thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th className="text-right">Valor</th><th></th></tr></thead>
-            <tbody>
-              {filtered.map(t => (
-                <tr key={t.id} className={editing?.id===t.id?"bg-brand-50/40":""}>
-                  <td className="whitespace-nowrap">{new Date(t.date).toLocaleDateString("pt-BR")}</td>
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <form action={toggleReconciled}>
-                        <input type="hidden" name="id" value={t.id} /><input type="hidden" name="value" value={String(t.isReconciled)} />
-                        <button title={t.isReconciled?"Conciliado (clique para desfazer)":"Marcar como conferido"} className={`w-5 h-5 rounded border text-[10px] ${t.isReconciled?"bg-emerald-100 border-emerald-300 text-emerald-700":"border-stone-300 text-transparent hover:text-stone-300"}`}>✓</button>
-                      </form>
-                      <div>
-                        <div>{t.description}</div>
-                        {t.type === "TRANSFER" && <div className="text-xs text-stone-400">→ {t.transferTo?.name}</div>}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="text-stone-500">{t.account.name}</td>
-                  <td>{t.category?.name || (t.type==="TRANSFER"?"Transferência":"—")}</td>
-                  <td className={`text-right font-medium whitespace-nowrap ${t.type === "INCOME" ? "text-emerald-700" : t.type === "EXPENSE" ? "text-rose-700" : "text-stone-700"}`}><span className="money">{t.type === "EXPENSE" ? "-" : ""}{brl(t.amount)}</span></td>
-                  <td className="text-right whitespace-nowrap">
-                    <a href={`/transactions?month=${month}&edit=${t.id}`} className="text-xs text-brand-700 hover:underline mr-2">Editar</a>
-                    <form action={deleteTransaction} className="inline"><input type="hidden" name="id" value={t.id} /><button className="text-xs text-stone-400 hover:text-rose-600">Excluir</button></form>
-                  </td>
+
+          <div className="overflow-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrição</th>
+                  <th>Conta</th>
+                  <th>Categoria</th>
+                  <th className="text-right">Valor</th>
+                  <th className="text-right">Ações</th>
                 </tr>
-              ))}
-              {filtered.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-stone-400">Nenhuma transação no mês.</td></tr>}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map(t => {
+                  const isExpense = t.type === "EXPENSE";
+                  const isIncome = t.type === "INCOME";
+                  return (
+                    <tr key={t.id} className={editing?.id===t.id?"bg-brand-50/50":"hover:bg-stone-50/70"}>
+                      <td className="whitespace-nowrap text-stone-500">{new Date(t.date).toLocaleDateString("pt-BR")}</td>
+                      <td>
+                        <div className="flex items-start gap-3">
+                          <form action={toggleReconciled} className="mt-0.5">
+                            <input type="hidden" name="id" value={t.id} /><input type="hidden" name="value" value={String(t.isReconciled)} />
+                            <button title={t.isReconciled?"Conciliado (clique para desfazer)":"Marcar como conferido"} className={`rounded-full transition ${t.isReconciled?"text-emerald-600":"text-stone-300 hover:text-stone-500"}`}>
+                              {t.isReconciled ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+                            </button>
+                          </form>
+                          <div className="min-w-0">
+                            <div className="font-medium text-stone-800 flex items-center gap-2">
+                              <span className="truncate">{t.description}</span>
+                              {t.isReconciled && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">conferido</span>}
+                            </div>
+                            <div className="text-xs text-stone-400 mt-0.5">
+                              {t.type === "TRANSFER" ? `Transferência → ${t.transferTo?.name || "conta"}` : (isIncome ? "Receita" : "Despesa")}
+                              {(t as any).notes ? ` • ${(t as any).notes}` : ""}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-stone-500">{t.account.name}</td>
+                      <td>
+                        <span className="pill">{t.category?.name || (t.type==="TRANSFER"?"Transferência":"Sem categoria")}</span>
+                      </td>
+                      <td className={`text-right font-semibold whitespace-nowrap ${isIncome ? "text-emerald-700" : isExpense ? "text-rose-700" : "text-stone-700"}`}>
+                        <span className="money">{isExpense ? "- " : isIncome ? "+ " : ""}{brl(t.amount)}</span>
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <a href={`/transactions?month=${month}&edit=${t.id}`} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900">
+                            <Pencil size={14} /> Editar
+                          </a>
+                          <form action={deleteTransaction} className="inline">
+                            <input type="hidden" name="id" value={t.id} />
+                            <button className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-400 hover:bg-rose-50 hover:text-rose-700">
+                              <Trash2 size={14} /> Excluir
+                            </button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-14 text-center">
+                      <div className="text-stone-400">
+                        <div className="font-medium text-stone-500">Nenhuma transação encontrada</div>
+                        <div className="text-sm mt-1">Ajuste os filtros ou adicione um lançamento no formulário.</div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </AppShell>
