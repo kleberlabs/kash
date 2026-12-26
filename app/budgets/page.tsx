@@ -46,7 +46,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: { mo
     <AppShell userName={user.name}>
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <p className="text-sm font-medium text-brand-700 mb-1">Planejamento</p>
+          <p className="text-sm font-medium text-[#8aa30d] dark:text-[#D7F120] mb-1">Planejamento</p>
           <h1 className="page-title">Orçamento mensal</h1>
           <p className="page-sub">Defina limites por categoria e acompanhe o realizado.</p>
         </div>
@@ -54,18 +54,18 @@ export default async function BudgetsPage({ searchParams }: { searchParams: { mo
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="kpi"><div className="text-sm text-stone-500">Total orçado</div><div className="text-2xl font-bold mt-2 text-ink money">{brl(totalLimit)}</div></div>
-        <div className="kpi"><div className="text-sm text-stone-500">Total gasto (categorias orçadas)</div><div className="text-2xl font-bold mt-2 text-rose-700 money">{brl(totalSpent)}</div></div>
-        <div className="kpi"><div className="text-sm text-stone-500">Categorias estouradas</div><div className={`text-2xl font-bold mt-2 ${over>0?"text-amber-700":"text-emerald-700"}`}>{over}</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Total orçado</div><div className="text-2xl font-bold mt-2 text-[var(--ink)] money">{brl(totalLimit)}</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Total gasto (categorias orçadas)</div><div className="text-2xl font-bold mt-2 text-rose-500 money">{brl(totalSpent)}</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Categorias estouradas</div><div className={`text-2xl font-bold mt-2 ${over>0?"text-amber-700":"text-emerald-500"}`}>{over}</div></div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
         <div className="card p-5 h-fit">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><PiggyBank size={18}/></div>
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center"><PiggyBank size={18}/></div>
             <div>
-              <h2 className="font-semibold text-ink">Definir orçamento</h2>
-              <p className="text-xs text-stone-500">Por categoria e mês</p>
+              <h2 className="font-semibold text-[var(--ink)]">Definir orçamento</h2>
+              <p className="text-xs text-[var(--muted)]">Por categoria e mês</p>
             </div>
           </div>
           <form action={upsertBudget} className="space-y-4">
@@ -74,37 +74,37 @@ export default async function BudgetsPage({ searchParams }: { searchParams: { mo
             <div><label className="label">Limite (R$)</label><input name="limit" type="number" step="0.01" min="0" className="input" required placeholder="0,00" /></div>
             <button className="btn-primary w-full justify-center" type="submit">Salvar orçamento</button>
           </form>
-          <p className="text-xs text-stone-400 mt-4">Dica: comece pelas categorias que mais pesam (moradia, alimentação, cartão).</p>
+          <p className="text-xs text-[var(--muted)] mt-4">Dica: comece pelas categorias que mais pesam (moradia, alimentação, cartão).</p>
         </div>
 
         <div className="card p-5">
           <div className="mb-4">
-            <h2 className="font-semibold text-ink">Acompanhamento</h2>
-            <p className="text-sm text-stone-500 mt-1">Quanto já foi gasto em cada categoria neste mês.</p>
+            <h2 className="font-semibold text-[var(--ink)]">Acompanhamento</h2>
+            <p className="text-sm text-[var(--muted)] mt-1">Quanto já foi gasto em cada categoria neste mês.</p>
           </div>
           <div className="space-y-4">
             {rows.map(r => {
               const pct = r.limit > 0 ? (r.spent / r.limit) * 100 : 0;
-              const color = pct > 100 ? "bg-rose-500" : pct > 80 ? "bg-amber-500" : "bg-emerald-500";
+              const color = pct > 100 ? "bg-rose-500/100" : pct > 80 ? "bg-amber-500" : "bg-emerald-500/100";
               return (
-                <div key={r.id} className="p-4 rounded-2xl border border-stone-100 bg-stone-50/50">
+                <div key={r.id} className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--card2)]/50">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-medium text-stone-800 flex items-center gap-2">
+                      <div className="font-medium text-[var(--ink)] flex items-center gap-2">
                         {r.name}
-                        {r.limit>0 && pct<=100 && <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><CheckCircle2 size={12}/> no limite</span>}
-                        {r.limit>0 && pct>100 && <span className="text-[11px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><AlertTriangle size={12}/> estourou</span>}
+                        {r.limit>0 && pct<=100 && <span className="text-[11px] text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><CheckCircle2 size={12}/> no limite</span>}
+                        {r.limit>0 && pct>100 && <span className="text-[11px] text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><AlertTriangle size={12}/> estourou</span>}
                       </div>
-                      <div className="text-sm text-stone-500 mt-1"><span className="money">{brl(r.spent)}</span> de <span className="money">{brl(r.limit)}</span></div>
+                      <div className="text-sm text-[var(--muted)] mt-1"><span className="money">{brl(r.spent)}</span> de <span className="money">{brl(r.limit)}</span></div>
                     </div>
-                    <div className={`text-sm font-semibold ${r.remaining>=0?"text-emerald-700":"text-rose-700"}`}>{r.remaining>=0?"resta ":"passou "}<span className="money">{brl(Math.abs(r.remaining))}</span></div>
+                    <div className={`text-sm font-semibold ${r.remaining>=0?"text-emerald-500":"text-rose-500"}`}>{r.remaining>=0?"resta ":"passou "}<span className="money">{brl(Math.abs(r.remaining))}</span></div>
                   </div>
                   <div className="mt-3 h-2.5 bg-stone-200/70 rounded-full overflow-hidden"><div className={`h-full rounded-full ${color}`} style={{width:`${Math.min(pct,100)}%`}} /></div>
-                  <div className="mt-1.5 text-xs text-stone-400">{pct.toFixed(0)}% do limite</div>
+                  <div className="mt-1.5 text-xs text-[var(--muted)]">{pct.toFixed(0)}% do limite</div>
                 </div>
               );
             })}
-            {rows.length===0 && <div className="py-10 text-center text-stone-400">Nenhum orçamento definido para este mês.</div>}
+            {rows.length===0 && <div className="py-10 text-center text-[var(--muted)]">Nenhum orçamento definido para este mês.</div>}
           </div>
         </div>
       </div>

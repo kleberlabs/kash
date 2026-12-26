@@ -14,7 +14,7 @@ export default async function CategoriesPage() {
   const cats = await prisma.category.findMany({ where: { householdId: hh.id }, orderBy: [{ type: "asc" }, { name: "asc" }] });
   return (
     <AppShell userName={user.name}>
-      <div className="mb-6"><h1 className="text-2xl font-bold">Categorias</h1><p className="text-stone-500 text-sm">Organize receitas e despesas.</p></div>
+      <div className="mb-6"><h1 className="text-2xl font-bold">Categorias</h1><p className="text-[var(--muted)] text-sm">Organize receitas e despesas.</p></div>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="card p-5"><h2 className="font-semibold mb-4">Nova categoria</h2>
           <form action={createCategory} className="space-y-3">

@@ -71,7 +71,7 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
     <AppShell userName={user.name}>
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <p className="text-sm font-medium text-brand-700 mb-1">Planejamento</p>
+          <p className="text-sm font-medium text-[#8aa30d] dark:text-[#D7F120] mb-1">Planejamento</p>
           <h1 className="page-title">Recorrentes</h1>
           <p className="page-sub">Contas fixas e receitas que se repetem todo mês.</p>
         </div>
@@ -82,18 +82,18 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="kpi"><div className="text-sm text-stone-500">Receitas fixas / mês</div><div className="text-2xl font-bold text-emerald-700 money mt-2">{brl(incomeMonthly)}</div></div>
-        <div className="kpi"><div className="text-sm text-stone-500">Despesas fixas / mês</div><div className="text-2xl font-bold text-rose-700 money mt-2">{brl(totalMonthly)}</div></div>
-        <div className="kpi"><div className="text-sm text-stone-500">Saldo fixo previsto</div><div className={`text-2xl font-bold money mt-2 ${incomeMonthly-totalMonthly>=0?"text-emerald-700":"text-rose-700"}`}>{brl(incomeMonthly-totalMonthly)}</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Receitas fixas / mês</div><div className="text-2xl font-bold text-emerald-500 money mt-2">{brl(incomeMonthly)}</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Despesas fixas / mês</div><div className="text-2xl font-bold text-rose-500 money mt-2">{brl(totalMonthly)}</div></div>
+        <div className="kpi"><div className="text-sm text-[var(--muted)]">Saldo fixo previsto</div><div className={`text-2xl font-bold money mt-2 ${incomeMonthly-totalMonthly>=0?"text-emerald-500":"text-rose-500"}`}>{brl(incomeMonthly-totalMonthly)}</div></div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
         <div className="card p-5 h-fit">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><Plus size={18}/></div>
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center"><Plus size={18}/></div>
             <div>
-              <h2 className="font-semibold text-ink">Nova recorrência</h2>
-              <p className="text-xs text-stone-500">Aluguel, salário, internet...</p>
+              <h2 className="font-semibold text-[var(--ink)]">Nova recorrência</h2>
+              <p className="text-xs text-[var(--muted)]">Aluguel, salário, internet...</p>
             </div>
           </div>
           <form action={createRecurring} className="space-y-4">
@@ -107,39 +107,39 @@ export default async function RecurringPage({ searchParams }: { searchParams: { 
             <div><label className="label">Categoria</label><select name="categoryId" className="input"><option value="">Sem</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             <button className="btn-primary w-full justify-center" type="submit">Salvar recorrência</button>
           </form>
-          <p className="text-xs text-stone-400 mt-4">“Gerar lançamentos do mês” cria as transações deste mês (pula as que já foram geradas por esta regra).</p>
+          <p className="text-xs text-[var(--muted)] mt-4">“Gerar lançamentos do mês” cria as transações deste mês (pula as que já foram geradas por esta regra).</p>
         </div>
 
         <div className="card p-5 overflow-auto">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="font-semibold text-ink">Regras cadastradas</h2>
-              <p className="text-sm text-stone-500 mt-1">Pausar não apaga, só impede a geração automática.</p>
+              <h2 className="font-semibold text-[var(--ink)]">Regras cadastradas</h2>
+              <p className="text-sm text-[var(--muted)] mt-1">Pausar não apaga, só impede a geração automática.</p>
             </div>
           </div>
           <table className="table">
             <thead><tr><th>Dia</th><th>Descrição</th><th>Conta</th><th>Categoria</th><th className="text-right">Valor</th><th className="text-right">Ações</th></tr></thead>
             <tbody>{rules.map(r=>(
               <tr key={r.id} className={!r.active?"opacity-50":""}>
-                <td><span className="inline-flex w-8 h-8 rounded-lg bg-stone-100 items-center justify-center text-xs font-semibold text-stone-600">{r.dayOfMonth}</span></td>
+                <td><span className="inline-flex w-8 h-8 rounded-lg bg-[var(--card2)] items-center justify-center text-xs font-semibold text-[var(--ink2)]">{r.dayOfMonth}</span></td>
                 <td>
-                  <div className="font-medium text-stone-800">{r.description}</div>
-                  {!r.active && <div className="text-xs text-stone-400">pausada</div>}
+                  <div className="font-medium text-[var(--ink)]">{r.description}</div>
+                  {!r.active && <div className="text-xs text-[var(--muted)]">pausada</div>}
                 </td>
-                <td className="text-stone-500">{r.account.name}</td>
+                <td className="text-[var(--muted)]">{r.account.name}</td>
                 <td><span className="pill">{r.category?.name||"—"}</span></td>
-                <td className={`text-right font-semibold money ${r.type==="INCOME"?"text-emerald-700":"text-rose-700"}`}>{r.type==="INCOME"?"+ ":"- "}{brl(r.amount)}</td>
+                <td className={`text-right font-semibold money ${r.type==="INCOME"?"text-emerald-500":"text-rose-500"}`}>{r.type==="INCOME"?"+ ":"- "}{brl(r.amount)}</td>
                 <td className="text-right whitespace-nowrap">
                   <form action={toggleRecurring} className="inline mr-1"><input type="hidden" name="id" value={r.id}/><input type="hidden" name="active" value={String(r.active)}/>
-                    <button className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-100">{r.active?<Pause size={14}/>:<Play size={14}/>}{r.active?"Pausar":"Ativar"}</button>
+                    <button className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--ink2)] hover:bg-[var(--card2)]">{r.active?<Pause size={14}/>:<Play size={14}/>}{r.active?"Pausar":"Ativar"}</button>
                   </form>
                   <form action={deleteRecurring} className="inline"><input type="hidden" name="id" value={r.id}/>
-                    <button className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-400 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={14}/>Excluir</button>
+                    <button className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500"><Trash2 size={14}/>Excluir</button>
                   </form>
                 </td>
               </tr>
             ))}
-            {rules.length===0 && <tr><td colSpan={6} className="py-10 text-center text-stone-400">Nenhuma recorrência cadastrada.</td></tr>}</tbody>
+            {rules.length===0 && <tr><td colSpan={6} className="py-10 text-center text-[var(--muted)]">Nenhuma recorrência cadastrada.</td></tr>}</tbody>
           </table>
         </div>
       </div>

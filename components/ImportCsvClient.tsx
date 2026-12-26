@@ -58,7 +58,7 @@ export default function ImportCsvClient() {
   return (
     <div className="space-y-4">
       <input type="file" accept=".csv,text/csv" className="input" onChange={onFile} />
-      {status && <div className="text-sm text-stone-600">{status}</div>}
+      {status && <div className="text-sm text-[var(--ink2)]">{status}</div>}
       {rows.length > 0 && (
         <>
           <div className="overflow-auto max-h-96 border rounded-xl">

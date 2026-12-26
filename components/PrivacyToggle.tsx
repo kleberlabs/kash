@@ -16,7 +16,7 @@ export function PrivacyToggle() {
     document.documentElement.dataset.privacy = next ? "1" : "0";
   }
   return (
-    <button onClick={toggle} className="flex items-center gap-2 text-sm text-stone-500 hover:text-stone-800" title={hidden?"Mostrar valores":"Ocultar valores"}>
+    <button onClick={toggle} className="flex items-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--ink)]" title={hidden?"Mostrar valores":"Ocultar valores"}>
       {hidden ? <EyeOff size={16}/> : <Eye size={16}/>} {hidden ? "Mostrar valores" : "Ocultar valores"}
     </button>
   );

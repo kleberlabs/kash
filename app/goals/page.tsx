@@ -47,24 +47,24 @@ export default async function GoalsPage() {
     <AppShell userName={user.name}>
       <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <p className="text-sm font-medium text-brand-700 mb-1">Planejamento</p>
+          <p className="text-sm font-medium text-[#8aa30d] dark:text-[#D7F120] mb-1">Planejamento</p>
           <h1 className="page-title">Metas</h1>
           <p className="page-sub">Reserve dinheiro para o que importa — com progresso claro.</p>
         </div>
         <div className="kpi min-w-[240px]">
-          <div className="text-sm text-stone-500">Total guardado</div>
-          <div className="text-2xl font-bold mt-1 text-brand-700 money">{brl(totalSaved)}</div>
-          <div className="text-xs text-stone-400 mt-1">de <span className="money">{brl(totalTarget)}</span> em metas</div>
+          <div className="text-sm text-[var(--muted)]">Total guardado</div>
+          <div className="text-2xl font-bold mt-1 text-[#8aa30d] dark:text-[#D7F120] money">{brl(totalSaved)}</div>
+          <div className="text-xs text-[var(--muted)] mt-1">de <span className="money">{brl(totalTarget)}</span> em metas</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
         <div className="card p-5 h-fit">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><Plus size={18}/></div>
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120] flex items-center justify-center"><Plus size={18}/></div>
             <div>
-              <h2 className="font-semibold text-ink">Nova meta</h2>
-              <p className="text-xs text-stone-500">Defina um alvo e acompanhe</p>
+              <h2 className="font-semibold text-[var(--ink)]">Nova meta</h2>
+              <p className="text-xs text-[var(--muted)]">Defina um alvo e acompanhe</p>
             </div>
           </div>
           <form action={createGoal} className="space-y-4">
@@ -87,27 +87,27 @@ export default async function GoalsPage() {
               <div key={g.id} className="card p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3">
-                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${done?"bg-emerald-50 text-emerald-600":"bg-brand-50 text-brand-700"}`}>
+                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${done?"bg-emerald-500/10 text-emerald-600":"bg-[var(--accent-soft)] text-[#8aa30d] dark:text-[#D7F120]"}`}>
                       {done ? <TrendingUp size={20}/> : <Target size={20}/>}
                     </div>
                     <div>
-                      <div className="font-semibold text-ink flex items-center gap-2">
+                      <div className="font-semibold text-[var(--ink)] flex items-center gap-2">
                         {g.name}
-                        {done && <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">concluída</span>}
+                        {done && <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-100">concluída</span>}
                       </div>
-                      <div className="text-sm text-stone-500 mt-1">
+                      <div className="text-sm text-[var(--muted)] mt-1">
                         <span className="money">{brl(g.currentAmount)}</span> de <span className="money">{brl(g.targetAmount)}</span>
                         {g.deadline ? ` • prazo ${new Date(g.deadline).toLocaleDateString("pt-BR")}` : ""}
                       </div>
                     </div>
                   </div>
-                  <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="inline-flex items-center gap-1 text-xs text-stone-400 hover:text-rose-600"><Trash2 size={14}/>Excluir</button></form>
+                  <form action={deleteGoal}><input type="hidden" name="id" value={g.id} /><button className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-rose-600"><Trash2 size={14}/>Excluir</button></form>
                 </div>
-                <div className="mt-4 h-3 bg-stone-100 rounded-full overflow-hidden">
-                  <div className={`h-full rounded-full ${done?"bg-emerald-500":"bg-brand-500"}`} style={{width:`${pct}%`}} />
+                <div className="mt-4 h-3 bg-[var(--card2)] rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full ${done?"bg-emerald-500/100":"bg-[var(--accent-soft)]0"}`} style={{width:`${pct}%`}} />
                 </div>
                 <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
-                  <span className="text-sm text-stone-500">{pct.toFixed(0)}% • {done ? "meta atingida" : <>faltam <span className="money">{brl(remaining)}</span></>}</span>
+                  <span className="text-sm text-[var(--muted)]">{pct.toFixed(0)}% • {done ? "meta atingida" : <>faltam <span className="money">{brl(remaining)}</span></>}</span>
                   {!done && (
                     <form action={addToGoal} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={g.id} />
@@ -119,7 +119,7 @@ export default async function GoalsPage() {
               </div>
             );
           })}
-          {goals.length === 0 && <div className="card p-10 text-center text-stone-400">Nenhuma meta cadastrada ainda.</div>}
+          {goals.length === 0 && <div className="card p-10 text-center text-[var(--muted)]">Nenhuma meta cadastrada ainda.</div>}
         </div>
       </div>
     </AppShell>

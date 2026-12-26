@@ -4,37 +4,69 @@
 
 :root {
   color-scheme: light;
-  --bg: #f4f7f6;
-  --bg2: #eef4f2;
+  --bg: #f6f8f6;
+  --bg2: #eef2ef;
   --card: #ffffff;
-  --line: #e6ece9;
-  --muted: #6b7c76;
+  --card2: #fbfcfb;
+  --line: #e4e9e6;
+  --line2: #d8e2dd;
+  --muted: #6b7a74;
+  --ink: #121816;
+  --ink2: #33403b;
+  --accent: #c9e61a;
+  --accent-ink: #1a2208;
+  --accent-soft: rgba(215,241,32,0.14);
+}
+.dark {
+  color-scheme: dark;
+  --bg: #0b0d0c;
+  --bg2: #101413;
+  --card: #141816;
+  --card2: #191e1c;
+  --line: #252b29;
+  --line2: #323a37;
+  --muted: #8a9490;
+  --ink: #f3f5f4;
+  --ink2: #d7ddda;
+  --accent: #D7F120;
+  --accent-ink: #141a05;
+  --accent-soft: rgba(215,241,32,0.12);
 }
 html, body { min-height: 100%; }
 body {
-  color: #10201a;
+  color: var(--ink);
   background:
-    radial-gradient(900px 500px at 10% -10%, rgba(24,168,111,0.12), transparent 60%),
-    radial-gradient(700px 400px at 90% 0%, rgba(59,130,246,0.08), transparent 55%),
-    linear-gradient(180deg, var(--bg) 0%, #f7faf9 100%);
+    radial-gradient(900px 500px at 10% -10%, rgba(215,241,32,0.10), transparent 60%),
+    radial-gradient(700px 400px at 90% 0%, rgba(215,241,32,0.05), transparent 55%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
 }
+.dark body, body.dark {}
 @layer components {
-  .card { @apply bg-white rounded-2xl border border-[var(--line)] shadow-card; }
+  .card { background: var(--card); @apply rounded-2xl border shadow-card; border-color: var(--line); }
   .btn { @apply inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150; }
-  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm hover:shadow; }
-  .btn-ghost { @apply btn bg-white border border-[var(--line)] hover:bg-stone-50 text-stone-700; }
-  .input { @apply w-full rounded-xl border border-[#d8e3de] bg-white px-3 py-2.5 text-sm outline-none transition focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500; }
-  .label { @apply block text-sm font-medium text-stone-700 mb-1.5; }
+  .btn-primary { @apply btn shadow-sm hover:shadow; background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover { filter: brightness(0.96); }
+  .btn-ghost { @apply btn; background: var(--card); border: 1px solid var(--line); color: var(--ink2); }
+  .btn-ghost:hover { background: var(--card2); }
+  .input { @apply w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition; background: var(--card); border-color: var(--line2); color: var(--ink); }
+  .input:focus { box-shadow: 0 0 0 4px var(--accent-soft); border-color: #a7bf18; }
+  .label { @apply block text-sm font-medium mb-1.5; color: var(--ink2); }
   .table { @apply w-full text-sm; }
-  .table th { @apply text-left text-stone-500 font-medium py-3 border-b border-[var(--line)] text-xs uppercase tracking-wide; }
-  .table td { @apply py-3 border-b border-stone-100 align-middle; }
-  .page-title { @apply text-3xl font-bold tracking-tight text-ink; }
-  .page-sub { @apply text-stone-500 text-sm mt-1; }
-  .pill { @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700; }
+  .table th { @apply text-left font-medium py-3 border-b text-xs uppercase tracking-wide; color: var(--muted); border-color: var(--line); }
+  .table td { @apply py-3 border-b align-middle; border-color: var(--line); }
+  .page-title { @apply text-3xl font-bold tracking-tight; color: var(--ink); }
+  .page-sub { @apply text-sm mt-1; color: var(--muted); }
+  .pill { @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium; background: var(--card2); color: var(--ink2); border: 1px solid var(--line); }
   .kpi { @apply card p-5 relative overflow-hidden; }
+  .muted { color: var(--muted); }
 }
-.table tbody tr:hover { background: #fafcfb; }
+.table tbody tr:hover { background: var(--card2); }
 
 /* privacy mode */
 html[data-privacy="1"] .money { filter: blur(8px); user-select: none; transition: filter .15s; }
 html[data-privacy="1"] .money:hover { filter: blur(0); }
+
+/* dark scrollbar */
+.dark ::-webkit-scrollbar { width: 10px; height: 10px; }
+.dark ::-webkit-scrollbar-thumb { background: #2a3330; border-radius: 999px; }
+.dark ::-webkit-scrollbar-track { background: transparent; }

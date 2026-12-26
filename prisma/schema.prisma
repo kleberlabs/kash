@@ -67,7 +67,8 @@ model Account {
   name           String
   type           String    @default("CHECKING") // CASH | CHECKING | SAVINGS | CREDIT_CARD | INVESTMENT | OTHER
   initialBalance Float     @default(0)
-  color          String    @default("#1f9d6a")
+  color          String    @default("#D7F120")
+  icon           String    @default("wallet") // brand key or generic icon
   isActive       Boolean   @default(true)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
