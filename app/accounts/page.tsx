@@ -3,8 +3,9 @@ import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { brl } from "@/lib/format";
 import { revalidatePath } from "next/cache";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil } from "lucide-react";
 import { AccountAvatar, AccountLogo } from "@/components/AccountAvatar";
+import { DeleteAccountButton } from "@/components/DeleteAccountButton";
 import { BANKS } from "@/lib/banks";
 
 async function saveAccount(formData: FormData) {
@@ -36,10 +37,19 @@ async function deleteAccount(formData: FormData) {
   "use server";
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id); if (!hh) return;
   const id = String(formData.get("id")||"");
-  const count = await prisma.transaction.count({ where: { householdId: hh.id, OR: [{ accountId: id }, { transferToId: id }] } });
-  if (count > 0) return; // keep safe: don't delete account with transactions
-  await prisma.account.deleteMany({ where: { id, householdId: hh.id } });
-  revalidatePath("/accounts"); revalidatePath("/dashboard");
+  if (!id) return;
+  await prisma.$transaction([
+    prisma.transaction.updateMany({ where: { householdId: hh.id, transferToId: id }, data: { transferToId: null } }),
+    prisma.transaction.deleteMany({ where: { householdId: hh.id, accountId: id } }),
+    prisma.recurringRule.deleteMany({ where: { householdId: hh.id, accountId: id } }),
+    prisma.account.deleteMany({ where: { id, householdId: hh.id } }),
+  ]);
+  revalidatePath("/accounts");
+  revalidatePath("/dashboard");
+  revalidatePath("/cards");
+  revalidatePath("/transactions");
+  revalidatePath("/recurring");
+  revalidatePath("/projection");
 }
 
 const typeLabel: Record<string,string> = { CHECKING:"Conta corrente", CASH:"Dinheiro", SAVINGS:"Poupança", CREDIT_CARD:"Cartão de crédito", INVESTMENT:"Investimento", OTHER:"Outro" };
@@ -48,13 +58,16 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
   const user = await requireUser(); const hh = await getHouseholdForUser(user.id); if (!hh) return <div className="p-8">Rode o seed.</div>;
   const accounts = await prisma.account.findMany({ where: { householdId: hh.id }, orderBy: { createdAt: "asc" } });
   const txs = await prisma.transaction.findMany({ where: { householdId: hh.id } });
+  const recurrings = await prisma.recurringRule.findMany({ where: { householdId: hh.id }, select: { accountId: true } });
   const balances = accounts.map(a => {
     let bal = a.initialBalance;
+    let txCount = 0;
     for (const t of txs) {
-      if (t.accountId === a.id) { if (t.type==="INCOME") bal+=t.amount; if (t.type==="EXPENSE") bal-=t.amount; if (t.type==="TRANSFER") bal-=t.amount; }
+      if (t.accountId === a.id) { txCount++; if (t.type==="INCOME") bal+=t.amount; if (t.type==="EXPENSE") bal-=t.amount; if (t.type==="TRANSFER") bal-=t.amount; }
       if (t.transferToId === a.id && t.type==="TRANSFER") bal+=t.amount;
     }
-    return { ...a, balance: bal };
+    const recurringCount = recurrings.filter(r => r.accountId === a.id).length;
+    return { ...a, balance: bal, txCount, recurringCount };
   });
   const total = balances.reduce((s,a)=>s+a.balance,0);
   const editing = searchParams.edit ? balances.find(a=>a.id===searchParams.edit) : null;
@@ -138,7 +151,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
               {editing && <a href="/accounts" className="btn-ghost">Cancelar</a>}
             </div>
           </form>
-          <p className="text-xs text-[var(--muted)] mt-4">Contas com lançamentos não podem ser excluídas (para manter o histórico).</p>
+          <p className="text-xs text-[var(--muted)] mt-4">Ao excluir uma conta com lançamentos ou recorrentes, o sistema pede confirmação antes de apagar o histórico vinculado.</p>
         </div>
 
         <div className="space-y-4">
@@ -163,7 +176,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: { e
                   <div className="text-xs text-[var(--muted)]">Inicial: <span className="money">{brl(a.initialBalance)}</span></div>
                   <div className="flex items-center gap-2">
                     <a href={`/accounts?edit=${a.id}`} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--muted)] hover:bg-[var(--card2)]"><Pencil size={14}/>Editar</a>
-                    <form action={deleteAccount}><input type="hidden" name="id" value={a.id}/><button className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--muted)] hover:bg-rose-500/100/10 hover:text-rose-500"><Trash2 size={14}/>Excluir</button></form>
+                    <DeleteAccountButton id={a.id} name={a.name} txCount={a.txCount} recurringCount={a.recurringCount} action={deleteAccount} />
                   </div>
                 </div>
               </div>
